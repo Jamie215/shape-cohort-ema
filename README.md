@@ -132,6 +132,12 @@ checks automatically.
 pnpm format:check && pnpm lint && pnpm typecheck && pnpm test
 ```
 
+GitHub also runs **Expo SDK compatibility (advisory)**, which checks that
+the app's packages match the latest patch versions for its Expo SDK. It
+turns red whenever Expo publishes a new patch, even if your change is
+unrelated, so it does not block merging. When it fails, update the
+packages it names in a separate pull request.
+
 ## Privacy
 
 This study involves health information and information about sexual
