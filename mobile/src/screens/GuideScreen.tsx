@@ -28,10 +28,10 @@ export function GuideScreen({
         change answers before submitting. A confirmation appears when your
         check-in is saved.
       </Typography>
-      <Typography variant="title">See your insights</Typography>
+      <Typography variant="title">Track your progress</Typography>
       <Typography>
-        Your Profile includes reminder preferences and a link to your insights,
-        which become available after seven days.
+        Home shows which day of the study you are on. Your Profile has your
+        reminder and check-in time settings.
       </Typography>
     </Screen>
   );

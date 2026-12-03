@@ -49,10 +49,6 @@ export interface Receipt {
   id: string;
   completedAt: string;
 }
-export interface Insight {
-  label: string;
-  value: string;
-}
 export type Loadable<T> =
   | { status: 'loading' }
   | { status: 'error'; message: string }

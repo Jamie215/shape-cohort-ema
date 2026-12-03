@@ -8,9 +8,6 @@ import {
   View,
 } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
-import { useNavigation } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { RootStackParams } from '../navigation/types';
 import { useApp } from '../application/AppProvider';
 import { errorMessage } from '../domain/models';
 import { Card, Notice, Screen, Typography, layout } from '../design/components';
@@ -20,8 +17,6 @@ import { CheckInTimePreferences } from '../design/CheckInTimePreferences';
 export function ProfileScreen() {
   const { session, updateReminders, updateCheckInTimes, signOut, demo } =
     useApp();
-  const navigation =
-    useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -140,33 +135,6 @@ export function ProfileScreen() {
           }
         }}
       />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Your Insights, results are available after 7 days"
-        onPress={() => navigation.navigate('Insights')}
-        style={s.preference}
-      >
-        <View style={[s.icon, { backgroundColor: t.color.morning }]}>
-          <Feather
-            name="trending-up"
-            size={20}
-            color={t.color.morningInk}
-            accessible={false}
-          />
-        </View>
-        <View style={[layout.grow, { gap: t.space.sm }]}>
-          <Typography variant="question">Your Insights</Typography>
-          <Typography style={{ color: t.color.muted }}>
-            Results are available after 7 days
-          </Typography>
-        </View>
-        <Feather
-          name="chevron-right"
-          size={20}
-          color={t.color.text}
-          accessible={false}
-        />
-      </Pressable>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Log out"

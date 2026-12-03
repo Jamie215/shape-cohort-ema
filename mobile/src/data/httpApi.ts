@@ -7,7 +7,6 @@ import {
   isStudy,
   isQuestionnaire,
   isReceipt,
-  isInsights,
 } from './decoders';
 // Proposed endpoint contract: validate responses before presentation consumes them.
 export function createHttpApi(baseUrl: string): EmaApi {
@@ -104,7 +103,5 @@ export function createHttpApi(baseUrl: string): EmaApi {
         ),
         isParticipant,
       ),
-    getInsights: async (token) =>
-      decode(await request('/v1/insights', token), isInsights),
   };
 }

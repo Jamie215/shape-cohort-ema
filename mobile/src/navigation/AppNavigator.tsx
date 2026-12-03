@@ -10,7 +10,6 @@ import { ProfileScreen } from '../screens/ProfileScreen';
 import { QuestionnaireScreen } from '../screens/QuestionnaireScreen';
 import { ConfirmationScreen } from '../screens/ConfirmationScreen';
 import { GuideScreen } from '../screens/GuideScreen';
-import { InsightsScreen } from '../screens/InsightsScreen';
 import { ResourceState, Screen } from '../design/components';
 import { tokens as t } from '../design/tokens';
 import { BottomNavigation } from '../design/BottomNavigation';
@@ -64,7 +63,6 @@ export function AppNavigator() {
               options={{ gestureEnabled: false }}
             />
             <Stack.Screen name="Guide" component={GuideScreen} />
-            <Stack.Screen name="Insights" component={InsightsScreen} />
           </Stack.Group>
         ) : (
           <Stack.Group navigationKey="anonymous">

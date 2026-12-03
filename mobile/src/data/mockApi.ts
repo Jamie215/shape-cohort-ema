@@ -14,8 +14,7 @@ import {
   Receipt,
 } from '../domain/models';
 import { validateLogin, validateSubmission } from '../domain/validation';
-export type DemoScenario =
-  'normal' | 'empty' | 'load-error' | 'submit-error' | 'insights-ready';
+export type DemoScenario = 'normal' | 'empty' | 'load-error' | 'submit-error';
 export const demoQuestionnaire: Questionnaire = {
   version: 'demo-v1',
   demo: true,
@@ -94,7 +93,7 @@ export function createMockApi(
   let signedIn = false;
   const study: Study = {
     id: 'ema-demo-study',
-    day: scenario === 'insights-ready' ? 7 : 3,
+    day: 3,
     totalDays: provisionalProtocol.burstLengthDays,
     checkIns:
       scenario === 'empty'
@@ -226,16 +225,6 @@ export function createMockApi(
       authorize(value);
       participant = { ...participant, reminders: enabled };
       return { ...participant };
-    },
-    async getInsights(value) {
-      await wait();
-      authorize(value);
-      return scenario === 'insights-ready'
-        ? [
-            { label: 'Completed demo check-ins', value: '19 of 21' },
-            { label: 'Study duration', value: '7 days' },
-          ]
-        : [];
     },
   };
 }

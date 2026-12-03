@@ -7,7 +7,6 @@ import {
   Study,
   Questionnaire,
   Receipt,
-  Insight,
 } from '../domain/models';
 type Guard<T> = (value: unknown) => value is T;
 function object(value: unknown): value is Record<string, unknown> {
@@ -81,9 +80,6 @@ export const isReceipt: Guard<Receipt> = (v): v is Receipt =>
   text(v.id) &&
   text(v.completedAt) &&
   Number.isFinite(Date.parse(v.completedAt));
-export const isInsights: Guard<Insight[]> = (v): v is Insight[] =>
-  Array.isArray(v) &&
-  v.every((i) => object(i) && text(i.label) && text(i.value));
 export function decode<T>(value: unknown, guard: Guard<T>): T {
   if (!guard(value))
     throw new AppError(
