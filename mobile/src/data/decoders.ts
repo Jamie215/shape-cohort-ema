@@ -1,5 +1,6 @@
 import { validCheckInTimes } from '../domain/checkInTimes';
 import {
+  SLOTS,
   AppError,
   Participant,
   Session,
@@ -36,7 +37,7 @@ export const isStudy: Guard<Study> = (v): v is Study =>
     (c) =>
       object(c) &&
       text(c.id) &&
-      ['morning', 'afternoon', 'evening'].includes(String(c.period)) &&
+      (SLOTS as readonly unknown[]).includes(c.slot) &&
       text(c.time) &&
       ['completed', 'available', 'upcoming'].includes(String(c.status)),
   ) &&

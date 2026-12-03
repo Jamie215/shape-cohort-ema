@@ -1,8 +1,8 @@
-import { periodLabel } from './CheckInRow';
+import { slotLabel } from './CheckInRow';
 import { TimeField } from './TimeField';
 import { useRef, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
-import { CheckInTimes, errorMessage } from '../domain/models';
+import { CheckInTimes, SLOTS, errorMessage } from '../domain/models';
 import { defaultCheckInTimes, validCheckInTimes } from '../domain/checkInTimes';
 import { Button, Card, Notice, Typography, layout } from './components';
 import { tokens as t } from './tokens';
@@ -26,9 +26,7 @@ export function CheckInTimePreferences({
   const [error, setError] = useState<string>();
   const [success, setSuccess] = useState(false);
   const pending = useRef(false);
-  const changed = (Object.keys(current) as (keyof CheckInTimes)[]).some(
-    (key) => draft[key] !== current[key],
-  );
+  const changed = SLOTS.some((slot) => draft[slot] !== current[slot]);
   async function save() {
     if (pending.current) return;
     setSuccess(false);
@@ -59,9 +57,9 @@ export function CheckInTimePreferences({
       <Typography variant="small" style={{ color: t.color.muted }}>
         Choose times that fit your routine.
       </Typography>
-      {(['morning', 'afternoon', 'evening'] as const).map((period) => (
+      {SLOTS.map((slot) => (
         <View
-          key={period}
+          key={slot}
           style={{
             flexDirection: stacked ? 'column' : 'row',
             alignItems: stacked ? 'stretch' : 'center',
@@ -69,15 +67,13 @@ export function CheckInTimePreferences({
             gap: t.space.sm,
           }}
         >
-          <Typography variant="question">
-            {periodLabel[period]} check-in
-          </Typography>
+          <Typography variant="question">{slotLabel[slot]} check-in</Typography>
           <TimeField
-            label={`${periodLabel[period]} check-in time`}
-            value={draft[period]}
+            label={`${slotLabel[slot]} check-in time`}
+            value={draft[slot]}
             disabled={busy || disabled}
             onChange={(text) => {
-              setDraft((old) => ({ ...old, [period]: text }));
+              setDraft((old) => ({ ...old, [slot]: text }));
               setError(undefined);
               setSuccess(false);
             }}

@@ -99,20 +99,20 @@ export function createMockApi(
         ? []
         : [
             {
-              id: 'day3-morning',
-              period: 'morning',
+              id: 'day3-slot1',
+              slot: 1,
               time: '8:00 AM',
               status: 'completed',
             },
             {
-              id: 'day3-afternoon',
-              period: 'afternoon',
+              id: 'day3-slot2',
+              slot: 2,
               time: '1:00 PM',
               status: 'available',
             },
             {
-              id: 'day3-evening',
-              period: 'evening',
+              id: 'day3-slot3',
+              slot: 3,
               time: '8:00 PM',
               status: 'upcoming',
             },
@@ -218,7 +218,7 @@ export function createMockApi(
       participant = { ...participant, checkInTimes: { ...times } };
       for (const checkIn of study.checkIns) {
         if (checkIn.status !== 'completed')
-          checkIn.time = displayCheckInTime(times[checkIn.period]);
+          checkIn.time = displayCheckInTime(times[checkIn.slot]);
       }
       return { ...participant, checkInTimes: { ...times } };
     },

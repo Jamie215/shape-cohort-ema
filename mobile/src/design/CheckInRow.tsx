@@ -1,18 +1,18 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
-import { CheckIn, Period } from '../domain/models';
+import { CheckIn, Slot } from '../domain/models';
 import { Typography } from './components';
 import { tokens as t } from './tokens';
-export const periodLabel: Record<Period, string> = {
-  morning: 'First',
-  afternoon: 'Second',
-  evening: 'Third',
+export const slotLabel: Record<Slot, string> = {
+  1: 'First',
+  2: 'Second',
+  3: 'Third',
 };
-export function PeriodIcon({ period }: { period: Period }) {
+export function SlotIcon({ slot }: { slot: Slot }) {
   return (
     <View style={[s.icon, { backgroundColor: t.color.evening }]}>
       <Typography variant="button" style={{ color: t.color.primary }}>
-        {{ morning: '1', afternoon: '2', evening: '3' }[period]}
+        {slot}
       </Typography>
     </View>
   );
@@ -33,7 +33,7 @@ export function CheckInRow({
       disabled={!actionable}
       accessibilityRole={actionable ? 'button' : undefined}
       accessible
-      accessibilityLabel={`${periodLabel[checkIn.period]} check-in, ${checkIn.time}${showStatus ? `, ${checkIn.status === 'available' ? 'Start' : checkIn.status}` : ''}`}
+      accessibilityLabel={`${slotLabel[checkIn.slot]} check-in, ${checkIn.time}${showStatus ? `, ${checkIn.status === 'available' ? 'Start' : checkIn.status}` : ''}`}
       accessibilityHint={
         actionable ? 'Opens the check-in questionnaire' : undefined
       }
@@ -42,9 +42,9 @@ export function CheckInRow({
         pressed && { backgroundColor: t.color.page },
       ]}
     >
-      <PeriodIcon period={checkIn.period} />
+      <SlotIcon slot={checkIn.slot} />
       <View style={s.details}>
-        <Typography>{periodLabel[checkIn.period]} check-in</Typography>
+        <Typography>{slotLabel[checkIn.slot]} check-in</Typography>
         <Typography style={{ color: t.color.muted }}>{checkIn.time}</Typography>
       </View>
       {showStatus &&

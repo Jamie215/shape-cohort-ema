@@ -1,13 +1,13 @@
-import { CheckInTimes } from './models';
+import { CheckInTimes, SLOTS } from './models';
 export const defaultCheckInTimes: CheckInTimes = {
-  morning: '08:00',
-  afternoon: '13:00',
-  evening: '20:00',
+  1: '08:00',
+  2: '13:00',
+  3: '20:00',
 };
 export function validCheckInTimes(value: unknown): value is CheckInTimes {
   if (!value || typeof value !== 'object') return false;
   const times = value as CheckInTimes;
-  const ordered = [times.morning, times.afternoon, times.evening];
+  const ordered = SLOTS.map((slot) => times[slot]);
   if (
     !ordered.every(
       (time) =>

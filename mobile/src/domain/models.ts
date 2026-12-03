@@ -1,5 +1,8 @@
-export type Period = 'morning' | 'afternoon' | 'evening';
-export type CheckInTimes = Record<Period, string>;
+/** Check-ins are numbered 1 to 3 within a study day, never named by time of day. */
+export const SLOTS = [1, 2, 3] as const;
+export type Slot = (typeof SLOTS)[number];
+/** Local times as HH:MM (24-hour), keyed by slot. */
+export type CheckInTimes = Record<Slot, string>;
 export type CheckInStatus = 'completed' | 'available' | 'upcoming';
 export interface Participant {
   id: string;
@@ -14,7 +17,7 @@ export interface Session {
 }
 export interface CheckIn {
   id: string;
-  period: Period;
+  slot: Slot;
   time: string;
   status: CheckInStatus;
 }

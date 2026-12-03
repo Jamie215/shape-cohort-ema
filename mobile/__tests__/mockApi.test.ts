@@ -4,7 +4,7 @@ const answers = Object.fromEntries(
   demoQuestionnaire.steps.flat().map((q) => [q.id, q.options[0]!]),
 );
 const submission: Submission = {
-  checkInId: 'day3-afternoon',
+  checkInId: 'day3-slot2',
   questionnaireVersion: 'demo-v1',
   answers,
   idempotencyKey: 'attempt-1',
