@@ -12,7 +12,7 @@
 | POST `/v1/check-ins/:id/submissions`  | `Submission`             | `Receipt`                  |
 | PATCH `/v1/participant/preferences`   | `{ reminders: boolean }` | `Participant`              |
 
-Models are defined in `src/domain/models.ts`. JSON responses must match those shapes; `decoders.ts` checks required fields, enums, unique IDs/options, valid day bounds and nonempty questionnaire steps. Empty study/check-in arrays are legitimate; an empty questionnaire is an error.
+Models are defined in `src/domain/models.ts`. JSON responses must match those shapes; `decoders.ts` checks required fields, enums, unique IDs/options, valid day bounds, a `completedInBurst` count between 0 and `totalDays × 3`, and nonempty questionnaire steps. Empty study/check-in arrays are legitimate; an empty questionnaire is an error.
 
 `Submission` contains check-in ID, questionnaire version, answers keyed by question ID and an idempotency key. The server must atomically enforce unique completion per participant/check-in, validate option IDs/values and questionnaire version, enforce availability, and return the original receipt for unchanged retries. The current client uses display strings as option values; a production questionnaire should provide stable localized option IDs through an updated model/adapter.
 

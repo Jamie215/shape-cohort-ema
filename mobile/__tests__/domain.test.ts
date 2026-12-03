@@ -40,5 +40,11 @@ describe('validation boundaries', () => {
       }),
     ).toBe(false);
     expect(() => decode({ day: -1 }, isStudy)).toThrow('server returned data');
+    const study = { id: 's', day: 1, totalDays: 7, checkIns: [] };
+    expect(isStudy({ ...study, completedInBurst: 0 })).toBe(true);
+    expect(isStudy({ ...study, completedInBurst: 21 })).toBe(true);
+    expect(isStudy({ ...study, completedInBurst: 22 })).toBe(false);
+    expect(isStudy({ ...study, completedInBurst: -1 })).toBe(false);
+    expect(isStudy(study)).toBe(false);
   });
 });

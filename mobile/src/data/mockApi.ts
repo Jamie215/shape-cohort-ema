@@ -91,10 +91,13 @@ export function createMockApi(
   };
   const token = 'demo-session';
   let signedIn = false;
+  // Fictional history: 5 of the 6 check-ins on days 1 and 2 were completed.
+  const completedBeforeToday = 5;
   const study: Study = {
     id: 'ema-demo-study',
     day: 3,
     totalDays: provisionalProtocol.burstLengthDays,
+    completedInBurst: completedBeforeToday,
     checkIns:
       scenario === 'empty'
         ? []
@@ -161,7 +164,13 @@ export function createMockApi(
           'network',
           'Study data could not be loaded. Please try again.',
         );
-      return { ...study, checkIns: study.checkIns.map((c) => ({ ...c })) };
+      return {
+        ...study,
+        completedInBurst:
+          completedBeforeToday +
+          study.checkIns.filter((c) => c.status === 'completed').length,
+        checkIns: study.checkIns.map((c) => ({ ...c })),
+      };
     },
     async getQuestionnaire(value, id) {
       await wait();

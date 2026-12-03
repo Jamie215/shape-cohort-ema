@@ -25,7 +25,13 @@ export interface Study {
   id: string;
   day: number;
   totalDays: number;
+  /** Check-ins completed so far in this burst, across all days. */
+  completedInBurst: number;
   checkIns: CheckIn[];
+}
+/** All check-ins in the burst: days × check-ins per day. */
+export function checkInsInBurst(study: Pick<Study, 'totalDays'>): number {
+  return study.totalDays * SLOTS.length;
 }
 export interface Question {
   id: string;

@@ -31,6 +31,9 @@ export const isStudy: Guard<Study> = (v): v is Study =>
   Number.isInteger(v.totalDays) &&
   Number(v.day) >= 1 &&
   Number(v.day) <= Number(v.totalDays) &&
+  Number.isInteger(v.completedInBurst) &&
+  Number(v.completedInBurst) >= 0 &&
+  Number(v.completedInBurst) <= Number(v.totalDays) * SLOTS.length &&
   Array.isArray(v.checkIns) &&
   v.checkIns.every(
     (c) =>

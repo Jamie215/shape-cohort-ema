@@ -30,8 +30,9 @@ export function GuideScreen({
       </Typography>
       <Typography variant="title">Track your progress</Typography>
       <Typography>
-        Home shows which day of the study you are on. Your Profile has your
-        reminder and check-in time settings.
+        Home shows which day of the study you are on and how many check-ins you
+        have completed. Your Profile has your reminder and check-in time
+        settings.
       </Typography>
     </Screen>
   );

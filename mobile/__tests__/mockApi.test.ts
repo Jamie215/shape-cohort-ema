@@ -72,3 +72,14 @@ describe('study workflow', () => {
     await expect(api.getStudy(token)).rejects.toMatchObject({ code: 'auth' });
   });
 });
+
+describe('burst progress', () => {
+  test('counts completed check-ins across the burst and adds today’s submissions', async () => {
+    const api = createMockApi('normal', 0);
+    const { token } = await api.signIn('alex@example.com', 'password1');
+    const before = await api.getStudy(token);
+    expect(before.completedInBurst).toBe(6);
+    await api.submit(token, submission);
+    expect((await api.getStudy(token)).completedInBurst).toBe(7);
+  });
+});
