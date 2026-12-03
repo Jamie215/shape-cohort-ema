@@ -2,15 +2,15 @@
 
 `src/data/contracts.ts` is the application-facing contract. `httpApi.ts` is a replaceable implementation, not an assertion about an existing server. All calls time out after 15 seconds. Authenticated requests send `Authorization: Bearer <token>`. Public environment variables contain only mode/base URL, never secrets.
 
-| Method/path                           | Request                  | Response                   |
-| ------------------------------------- | ------------------------ | -------------------------- |
-| POST `/v1/sessions`                   | `{ email, password }`    | `Session`                  |
-| GET `/v1/session`                     | bearer token             | `Session`                  |
-| DELETE `/v1/session`                  | bearer token             | 204 or successful response |
-| GET `/v1/study`                       | bearer token             | `Study`                    |
-| GET `/v1/check-ins/:id/questionnaire` | encoded check-in ID      | `Questionnaire`            |
-| POST `/v1/check-ins/:id/submissions`  | `Submission`             | `Receipt`                  |
-| PATCH `/v1/participant/preferences`   | `{ reminders: boolean }` | `Participant`              |
+| Method/path                           | Request                                        | Response                   |
+| ------------------------------------- | ---------------------------------------------- | -------------------------- |
+| POST `/v1/sessions`                   | `{ email, password }`                          | `Session`                  |
+| GET `/v1/session`                     | bearer token                                   | `Session`                  |
+| DELETE `/v1/session`                  | bearer token                                   | 204 or successful response |
+| GET `/v1/study`                       | bearer token                                   | `Study`                    |
+| GET `/v1/check-ins/:id/questionnaire` | encoded check-in ID                            | `Questionnaire`            |
+| POST `/v1/check-ins/:id/submissions`  | `Submission`                                   | `Receipt`                  |
+| PATCH `/v1/participant/preferences`   | `{ reminders: boolean }` or `{ checkInTimes }` | `Participant`              |
 
 Models are defined in `src/domain/models.ts`. JSON responses must match those shapes; `decoders.ts` checks required fields, enums, unique IDs/options, valid day bounds, a `completedInBurst` count between 0 and `totalDays × 3`, and nonempty questionnaire steps. Empty study/check-in arrays are legitimate; an empty questionnaire is an error.
 

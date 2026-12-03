@@ -1,6 +1,6 @@
 # EMA Study mobile app
 
-A working React Native / Expo project for iOS and Android, with a web review preview. Six supplied EMA screens are connected; shared tokens and controls follow the Healthcare Cost App design system. **The default app uses fictional demo data. This is an implementation for review, not a verified production release.**
+A working React Native / Expo project for iOS and Android, with a web review preview. The supplied EMA screens are connected; shared tokens and controls follow the Healthcare Cost App design system. **The default app uses fictional demo data. This is an implementation for review, not a verified production release.**
 
 ## Run
 
@@ -65,10 +65,10 @@ Scenarios deterministically expose otherwise uncommon states. `submit-error` int
 - Welcome → Login → Home; Home/Profile tabs; questionnaire → confirmation → refreshed Home; logout clears authenticated navigation.
 - Email/password validation, password visibility, keyboard next/submit, loading and authentication errors.
 - Required single-choice answers, three steps, answer retention, unsaved-answer protection, disabled controls during submission, retry keys and completion only after a receipt.
-- Loading/error/retry/empty study views, reminder preference updates, study guide and profile website link.
+- Loading/error/retry/empty study views, reminder preference updates, study video and profile website link.
 - Safe-area handling, scrolling, capped tablet content width, text scaling, adaptive choice columns, accessible labels, radio/switch/progress states and enlarged controls.
 
-Authentication, research responses, study schedules and preference persistence are **mocked** by default. The HTTP adapter is implemented against a **proposed, unconfirmed** backend contract. Push notifications are **not integrated**. Video playback is implemented using expo-video, but the approved video source is missing. Set `EXPO_PUBLIC_STUDY_VIDEO_URL` to a direct HTTPS MP4 or supported stream URL and rebuild/restart; webpage links such as YouTube watch URLs are not media sources. Until configured, Play uses the bundled 18-second silent placeholder guide, clearly labeled as demo content. The written guide remains available. Device accessibility, native keyboard behavior and signed builds remain unverified.
+Authentication, research responses, study schedules and preference persistence are **mocked** by default. The HTTP adapter is implemented against a **proposed, unconfirmed** backend contract. Push notifications are **not integrated**. Video playback is implemented using expo-video, but the approved video source is missing. Set `EXPO_PUBLIC_STUDY_VIDEO_URL` to a direct HTTPS MP4 or supported stream URL and rebuild/restart; webpage links such as YouTube watch URLs are not media sources. Until configured, Play uses the bundled 18-second silent placeholder guide, clearly labeled as demo content. A written guide screen exists but is not currently linked from the app. Device accessibility, native keyboard behavior and signed builds remain unverified.
 
 See [design review](docs/DESIGN_REVIEW.md), [developer handoff](docs/HANDOFF.md), [API contract](docs/API.md) and [verification report](docs/VERIFICATION.md). Screenshots are in [the preview gallery](docs/PREVIEWS.md).
 
