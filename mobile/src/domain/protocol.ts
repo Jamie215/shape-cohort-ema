@@ -1,5 +1,3 @@
-import { SLOTS } from './models';
-
 /**
  * Study protocol: the rules for when check-ins happen.
  *
@@ -37,8 +35,3 @@ export const provisionalProtocol: StudyProtocol = {
   timeZone: 'device',
   scheduleChangesApply: 'to-check-ins-not-yet-open',
 };
-
-/** Total check-ins in one burst (days × check-ins per day). */
-export function checkInsPerBurst(protocol: StudyProtocol): number {
-  return protocol.burstLengthDays * SLOTS.length;
-}

@@ -14,7 +14,13 @@ import {
   Receipt,
 } from '../domain/models';
 import { validateLogin, validateSubmission } from '../domain/validation';
-export type DemoScenario = 'normal' | 'empty' | 'load-error' | 'submit-error';
+export const DEMO_SCENARIOS = [
+  'normal',
+  'empty',
+  'load-error',
+  'submit-error',
+] as const;
+export type DemoScenario = (typeof DEMO_SCENARIOS)[number];
 export const demoQuestionnaire: Questionnaire = {
   version: 'demo-v1',
   demo: true,
@@ -105,19 +111,19 @@ export function createMockApi(
             {
               id: 'day3-slot1',
               slot: 1,
-              time: '8:00 AM',
+              time: displayCheckInTime(defaultCheckInTimes[1]),
               status: 'completed',
             },
             {
               id: 'day3-slot2',
               slot: 2,
-              time: '1:00 PM',
+              time: displayCheckInTime(defaultCheckInTimes[2]),
               status: 'available',
             },
             {
               id: 'day3-slot3',
               slot: 3,
-              time: '8:00 PM',
+              time: displayCheckInTime(defaultCheckInTimes[3]),
               status: 'upcoming',
             },
           ],

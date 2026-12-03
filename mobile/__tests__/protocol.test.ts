@@ -1,11 +1,17 @@
 import {
   checkInTimesRule,
+  displayCheckInTime,
+  fromDate,
+  toMinutes,
   validCheckInTimes,
 } from '../src/domain/checkInTimes';
-import { checkInsPerBurst, provisionalProtocol } from '../src/domain/protocol';
+import { checkInsInBurst } from '../src/domain/models';
+import { provisionalProtocol } from '../src/domain/protocol';
 
 test('a 7-day burst with three check-ins a day has 21 check-ins', () => {
-  expect(checkInsPerBurst(provisionalProtocol)).toBe(21);
+  expect(
+    checkInsInBurst({ totalDays: provisionalProtocol.burstLengthDays }),
+  ).toBe(21);
 });
 
 test('enforces the minimum gap between neighbouring check-ins', () => {
@@ -28,4 +34,16 @@ test('gap and wording follow the protocol settings', () => {
   expect(
     checkInTimesRule({ ...provisionalProtocol, minGapMinutes: 90 }),
   ).toContain('at least 90 minutes apart');
+});
+
+test('converts HH:MM times at the edges of the day', () => {
+  expect(toMinutes('00:00')).toBe(0);
+  expect(toMinutes('23:59')).toBe(1439);
+  expect(toMinutes('24:00')).toBeNaN();
+  expect(toMinutes('8:00')).toBeNaN();
+  expect(fromDate(new Date(2026, 2, 8, 0, 5))).toBe('00:05');
+  expect(fromDate(new Date(2026, 2, 8, 23, 59))).toBe('23:59');
+  expect(displayCheckInTime('00:00')).toBe('12:00 AM');
+  expect(displayCheckInTime('12:30')).toBe('12:30 PM');
+  expect(displayCheckInTime('23:59')).toBe('11:59 PM');
 });

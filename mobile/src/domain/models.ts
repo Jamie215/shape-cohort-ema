@@ -9,7 +9,12 @@ export const slotLabel: Record<Slot, string> = {
 };
 /** Local times as HH:MM (24-hour), keyed by slot. */
 export type CheckInTimes = Record<Slot, string>;
-export type CheckInStatus = 'completed' | 'available' | 'upcoming';
+export const CHECK_IN_STATUSES = [
+  'completed',
+  'available',
+  'upcoming',
+] as const;
+export type CheckInStatus = (typeof CHECK_IN_STATUSES)[number];
 export interface Participant {
   id: string;
   firstName: string;
@@ -39,11 +44,12 @@ export interface Study {
 export function checkInsInBurst(study: Pick<Study, 'totalDays'>): number {
   return study.totalDays * SLOTS.length;
 }
+export const QUESTION_LAYOUTS = ['radio', 'grid'] as const;
 export interface Question {
   id: string;
   label: string;
   options: string[];
-  layout: 'radio' | 'grid';
+  layout: (typeof QUESTION_LAYOUTS)[number];
 }
 export interface Questionnaire {
   version: string;

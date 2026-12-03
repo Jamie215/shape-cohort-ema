@@ -3,7 +3,11 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { AppProvider } from './src/application/AppProvider';
-import { createMockApi, DemoScenario } from './src/data/mockApi';
+import {
+  createMockApi,
+  DEMO_SCENARIOS,
+  DemoScenario,
+} from './src/data/mockApi';
 import { createHttpApi } from './src/data/httpApi';
 import { sessionStore } from './src/data/sessionStore';
 import { AppNavigator } from './src/navigation/AppNavigator';
@@ -16,18 +20,12 @@ import {
 } from './src/design/components';
 const demo = process.env.EXPO_PUBLIC_DATA_MODE !== 'http';
 const scenario = process.env.EXPO_PUBLIC_DEMO_SCENARIO ?? 'normal';
-const allowedScenarios: DemoScenario[] = [
-  'normal',
-  'empty',
-  'load-error',
-  'submit-error',
-];
 function configureApi() {
   try {
     return {
       api: demo
         ? createMockApi(
-            allowedScenarios.includes(scenario as DemoScenario)
+            DEMO_SCENARIOS.includes(scenario as DemoScenario)
               ? (scenario as DemoScenario)
               : 'normal',
           )

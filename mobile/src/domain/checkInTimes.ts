@@ -1,5 +1,20 @@
 import { CheckInTimes, SLOTS } from './models';
 import { StudyProtocol, provisionalProtocol } from './protocol';
+const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** Minutes after midnight for an HH:MM time, or NaN when it is not HH:MM. */
+export function toMinutes(time: string): number {
+  if (!timePattern.test(time)) return NaN;
+  const [hours, minutes] = time.split(':').map(Number);
+  return hours! * 60 + minutes!;
+}
+
+/** The local time of day of a Date, as HH:MM (24-hour). */
+export function fromDate(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 export const defaultCheckInTimes: CheckInTimes = {
   1: '08:00',
   2: '13:00',
@@ -17,18 +32,10 @@ export function validCheckInTimes(
 ): value is CheckInTimes {
   if (!value || typeof value !== 'object') return false;
   const times = value as CheckInTimes;
-  const ordered = SLOTS.map((slot) => times[slot]);
-  if (
-    !ordered.every(
-      (time) =>
-        typeof time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(time),
-    )
-  )
-    return false;
-  const minutes = ordered.map((time) => {
-    const [hours, minute] = time.split(':').map(Number);
-    return hours! * 60 + minute!;
-  });
+  const minutes = SLOTS.map((slot) =>
+    typeof times[slot] === 'string' ? toMinutes(times[slot]) : NaN,
+  );
+  if (!minutes.every(Number.isFinite)) return false;
   const firstGap = (minutes[1]! - minutes[0]! + 1440) % 1440;
   const secondGap = (minutes[2]! - minutes[1]! + 1440) % 1440;
   const wrapGap = 1440 - firstGap - secondGap;
@@ -46,6 +53,7 @@ export function checkInTimesRule(
       : `${gap} minutes`;
   return `Choose three times in first, second, third order, at least ${amount} apart. Times may cross midnight.`;
 }
+/** An HH:MM time as participants read it, e.g. "1:05 PM". */
 export function displayCheckInTime(time: string): string {
   const [hours, minutes] = time.split(':');
   const hour = Number(hours);

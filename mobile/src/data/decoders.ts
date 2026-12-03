@@ -1,12 +1,15 @@
 import { validCheckInTimes } from '../domain/checkInTimes';
 import {
   SLOTS,
+  CHECK_IN_STATUSES,
+  QUESTION_LAYOUTS,
   AppError,
   Participant,
   Session,
   Study,
   Questionnaire,
   Receipt,
+  checkInsInBurst,
 } from '../domain/models';
 type Guard<T> = (value: unknown) => value is T;
 function object(value: unknown): value is Record<string, unknown> {
@@ -33,7 +36,8 @@ export const isStudy: Guard<Study> = (v): v is Study =>
   Number(v.day) <= Number(v.totalDays) &&
   Number.isInteger(v.completedInBurst) &&
   Number(v.completedInBurst) >= 0 &&
-  Number(v.completedInBurst) <= Number(v.totalDays) * SLOTS.length &&
+  Number(v.completedInBurst) <=
+    checkInsInBurst({ totalDays: Number(v.totalDays) }) &&
   Array.isArray(v.checkIns) &&
   v.checkIns.every(
     (c) =>
@@ -41,7 +45,7 @@ export const isStudy: Guard<Study> = (v): v is Study =>
       text(c.id) &&
       (SLOTS as readonly unknown[]).includes(c.slot) &&
       text(c.time) &&
-      ['completed', 'available', 'upcoming'].includes(String(c.status)),
+      (CHECK_IN_STATUSES as readonly unknown[]).includes(c.status),
   ) &&
   new Set(v.checkIns.map((c) => c.id)).size === v.checkIns.length;
 export const isQuestionnaire: Guard<Questionnaire> = (
@@ -65,7 +69,7 @@ export const isQuestionnaire: Guard<Questionnaire> = (
           !object(q) ||
           !text(q.id) ||
           !text(q.label) ||
-          !['radio', 'grid'].includes(String(q.layout)) ||
+          !(QUESTION_LAYOUTS as readonly unknown[]).includes(q.layout) ||
           !Array.isArray(q.options) ||
           q.options.length < 2 ||
           !q.options.every(text) ||
