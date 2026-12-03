@@ -21,7 +21,6 @@ const allowedScenarios: DemoScenario[] = [
   'empty',
   'load-error',
   'submit-error',
-  'insights-ready',
 ];
 function configureApi() {
   try {

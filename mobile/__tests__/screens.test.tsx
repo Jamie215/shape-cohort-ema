@@ -33,8 +33,8 @@ const props = {
   route: {
     params: {
       checkIn: {
-        id: 'day3-afternoon',
-        period: 'afternoon',
+        id: 'day3-slot2',
+        slot: 2,
         time: '1:00 PM',
         status: 'available',
       },

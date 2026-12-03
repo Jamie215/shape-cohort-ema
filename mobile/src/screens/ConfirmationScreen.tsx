@@ -10,7 +10,7 @@ import {
   Typography,
   layout,
 } from '../design/components';
-import { CheckInRow, periodLabel } from '../design/CheckInRow';
+import { CheckInRow, slotLabel } from '../design/CheckInRow';
 import { tokens as t } from '../design/tokens';
 export function ConfirmationScreen({
   navigation,
@@ -49,7 +49,7 @@ export function ConfirmationScreen({
       />
       <Typography style={layout.centered}>
         Thank you, {session?.participant.firstName}! Your{' '}
-        {periodLabel[route.params.checkIn.period].toLowerCase()} check-in is
+        {slotLabel[route.params.checkIn.slot].toLowerCase()} check-in is
         complete.
       </Typography>
       <View style={[layout.section, { marginTop: t.space.xl }]}>

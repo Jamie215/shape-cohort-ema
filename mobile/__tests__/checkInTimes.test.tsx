@@ -26,16 +26,16 @@ jest.mock('../src/design/TimeField', () => {
 test('rejects malformed and unordered schedule preferences', () => {
   expect(
     validCheckInTimes({
-      morning: '24:00',
-      afternoon: '13:00',
-      evening: '20:00',
+      1: '24:00',
+      2: '13:00',
+      3: '20:00',
     }),
   ).toBe(false);
   expect(
     validCheckInTimes({
-      morning: '14:00',
-      afternoon: '13:00',
-      evening: '20:00',
+      1: '14:00',
+      2: '13:00',
+      3: '20:00',
     }),
   ).toBe(false);
   expect(
@@ -44,7 +44,7 @@ test('rejects malformed and unordered schedule preferences', () => {
       firstName: 'Alex',
       email: 'a@example.com',
       reminders: true,
-      checkInTimes: { morning: '08:00', afternoon: '13:00', evening: 'oops' },
+      checkInTimes: { 1: '08:00', 2: '13:00', 3: 'oops' },
     }),
   ).toBe(false);
 });
@@ -53,12 +53,12 @@ test('saves times through adapter, updates remaining schedule and preserves comp
   const { token } = await api.signIn('alex@example.com', 'password1');
   await expect(
     api.setCheckInTimes(token, {
-      morning: '25:00',
-      afternoon: '13:00',
-      evening: '20:00',
+      1: '25:00',
+      2: '13:00',
+      3: '20:00',
     }),
   ).rejects.toMatchObject({ code: 'validation' });
-  const times = { morning: '09:00', afternoon: '14:30', evening: '21:00' };
+  const times = { 1: '09:00', 2: '14:30', 3: '21:00' };
   expect((await api.setCheckInTimes(token, times)).checkInTimes).toEqual(times);
   expect((await api.restoreSession(token)).participant.checkInTimes).toEqual(
     times,
@@ -75,14 +75,14 @@ test('form validates before saving, preserves failed changes and allows cancel',
   fireEvent.changeText(screen.getByLabelText('Second check-in time'), '07:00');
   fireEvent.press(screen.getByLabelText('Save times'));
   expect(save).not.toHaveBeenCalled();
-  expect(screen.getByText(/Choose three different valid times/)).toBeTruthy();
+  expect(screen.getByText(/at least 2 hours apart/)).toBeTruthy();
   fireEvent.changeText(screen.getByLabelText('Second check-in time'), '14:30');
   fireEvent.press(screen.getByLabelText('Save times'));
   await waitFor(() =>
     expect(save).toHaveBeenCalledWith({
-      morning: '08:00',
-      afternoon: '14:30',
-      evening: '20:00',
+      1: '08:00',
+      2: '14:30',
+      3: '20:00',
     }),
   );
   await waitFor(() =>
@@ -100,14 +100,14 @@ test('form validates before saving, preserves failed changes and allows cancel',
 });
 
 test('accepts a night-shift cycle across midnight and rejects duplicate or multi-day times', async () => {
-  const times = { morning: '22:00', afternoon: '02:00', evening: '08:00' };
+  const times = { 1: '22:00', 2: '02:00', 3: '08:00' };
   expect(validCheckInTimes(times)).toBe(true);
-  expect(validCheckInTimes({ ...times, afternoon: '22:00' })).toBe(false);
+  expect(validCheckInTimes({ ...times, 2: '22:00' })).toBe(false);
   expect(
     validCheckInTimes({
-      morning: '22:00',
-      afternoon: '08:00',
-      evening: '02:00',
+      1: '22:00',
+      2: '08:00',
+      3: '02:00',
     }),
   ).toBe(false);
   const api = createMockApi('normal', 0);

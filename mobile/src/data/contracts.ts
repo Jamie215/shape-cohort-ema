@@ -5,7 +5,6 @@ import {
   Questionnaire,
   Submission,
   Receipt,
-  Insight,
   CheckInTimes,
 } from '../domain/models';
 export interface EmaApi {
@@ -17,7 +16,6 @@ export interface EmaApi {
   submit(token: string, submission: Submission): Promise<Receipt>;
   setReminders(token: string, enabled: boolean): Promise<Participant>;
   setCheckInTimes(token: string, times: CheckInTimes): Promise<Participant>;
-  getInsights(token: string): Promise<Insight[]>;
 }
 export interface SessionStore {
   read(): Promise<string | null>;

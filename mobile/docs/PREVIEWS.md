@@ -10,7 +10,6 @@ Browser captures use the same React Native presentation code at the EMA frame si
 ![Profile](screenshots/profile.jpg)
 ![Login validation](screenshots/login-validation.jpg)
 ![Discard protection](screenshots/discard-dialog.jpg)
-![Insights empty state](screenshots/insights-empty.jpg)
 
 ![Written study guide](screenshots/guide.jpg)
 ![Compact profile](screenshots/profile-compact.jpg)

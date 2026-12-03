@@ -1,12 +1,12 @@
 import { validCheckInTimes } from '../domain/checkInTimes';
 import {
+  SLOTS,
   AppError,
   Participant,
   Session,
   Study,
   Questionnaire,
   Receipt,
-  Insight,
 } from '../domain/models';
 type Guard<T> = (value: unknown) => value is T;
 function object(value: unknown): value is Record<string, unknown> {
@@ -31,12 +31,15 @@ export const isStudy: Guard<Study> = (v): v is Study =>
   Number.isInteger(v.totalDays) &&
   Number(v.day) >= 1 &&
   Number(v.day) <= Number(v.totalDays) &&
+  Number.isInteger(v.completedInBurst) &&
+  Number(v.completedInBurst) >= 0 &&
+  Number(v.completedInBurst) <= Number(v.totalDays) * SLOTS.length &&
   Array.isArray(v.checkIns) &&
   v.checkIns.every(
     (c) =>
       object(c) &&
       text(c.id) &&
-      ['morning', 'afternoon', 'evening'].includes(String(c.period)) &&
+      (SLOTS as readonly unknown[]).includes(c.slot) &&
       text(c.time) &&
       ['completed', 'available', 'upcoming'].includes(String(c.status)),
   ) &&
@@ -80,9 +83,6 @@ export const isReceipt: Guard<Receipt> = (v): v is Receipt =>
   text(v.id) &&
   text(v.completedAt) &&
   Number.isFinite(Date.parse(v.completedAt));
-export const isInsights: Guard<Insight[]> = (v): v is Insight[] =>
-  Array.isArray(v) &&
-  v.every((i) => object(i) && text(i.label) && text(i.value));
 export function decode<T>(value: unknown, guard: Guard<T>): T {
   if (!guard(value))
     throw new AppError(

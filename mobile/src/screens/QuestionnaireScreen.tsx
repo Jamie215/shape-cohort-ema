@@ -24,7 +24,7 @@ import {
   layout,
 } from '../design/components';
 import { ConfirmDialog } from '../design/ConfirmDialog';
-import { periodLabel } from '../design/CheckInRow';
+import { slotLabel } from '../design/CheckInRow';
 import { tokens as t } from '../design/tokens';
 export function QuestionnaireScreen({
   navigation,
@@ -153,7 +153,7 @@ export function QuestionnaireScreen({
             accessibilityRole="header"
             style={{ flex: 1, textAlign: 'center' }}
           >
-            {periodLabel[checkIn.period]} Check-in
+            {slotLabel[checkIn.slot]} Check-in
           </Typography>
           <View style={{ width: t.size.touch }} />
         </View>

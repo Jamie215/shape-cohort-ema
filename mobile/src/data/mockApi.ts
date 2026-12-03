@@ -1,8 +1,10 @@
 import {
+  checkInTimesRule,
   defaultCheckInTimes,
   validCheckInTimes,
   displayCheckInTime,
 } from '../domain/checkInTimes';
+import { provisionalProtocol } from '../domain/protocol';
 import { EmaApi } from './contracts';
 import {
   AppError,
@@ -12,8 +14,7 @@ import {
   Receipt,
 } from '../domain/models';
 import { validateLogin, validateSubmission } from '../domain/validation';
-export type DemoScenario =
-  'normal' | 'empty' | 'load-error' | 'submit-error' | 'insights-ready';
+export type DemoScenario = 'normal' | 'empty' | 'load-error' | 'submit-error';
 export const demoQuestionnaire: Questionnaire = {
   version: 'demo-v1',
   demo: true,
@@ -90,29 +91,32 @@ export function createMockApi(
   };
   const token = 'demo-session';
   let signedIn = false;
+  // Fictional history: 5 of the 6 check-ins on days 1 and 2 were completed.
+  const completedBeforeToday = 5;
   const study: Study = {
     id: 'ema-demo-study',
-    day: scenario === 'insights-ready' ? 7 : 3,
-    totalDays: 7,
+    day: 3,
+    totalDays: provisionalProtocol.burstLengthDays,
+    completedInBurst: completedBeforeToday,
     checkIns:
       scenario === 'empty'
         ? []
         : [
             {
-              id: 'day3-morning',
-              period: 'morning',
+              id: 'day3-slot1',
+              slot: 1,
               time: '8:00 AM',
               status: 'completed',
             },
             {
-              id: 'day3-afternoon',
-              period: 'afternoon',
+              id: 'day3-slot2',
+              slot: 2,
               time: '1:00 PM',
               status: 'available',
             },
             {
-              id: 'day3-evening',
-              period: 'evening',
+              id: 'day3-slot3',
+              slot: 3,
               time: '8:00 PM',
               status: 'upcoming',
             },
@@ -160,7 +164,13 @@ export function createMockApi(
           'network',
           'Study data could not be loaded. Please try again.',
         );
-      return { ...study, checkIns: study.checkIns.map((c) => ({ ...c })) };
+      return {
+        ...study,
+        completedInBurst:
+          completedBeforeToday +
+          study.checkIns.filter((c) => c.status === 'completed').length,
+        checkIns: study.checkIns.map((c) => ({ ...c })),
+      };
     },
     async getQuestionnaire(value, id) {
       await wait();
@@ -211,14 +221,11 @@ export function createMockApi(
       await wait();
       authorize(value);
       if (!validCheckInTimes(times))
-        throw new AppError(
-          'validation',
-          'Choose different valid times in first, second, third order within a 24-hour cycle; times may cross midnight.',
-        );
+        throw new AppError('validation', checkInTimesRule());
       participant = { ...participant, checkInTimes: { ...times } };
       for (const checkIn of study.checkIns) {
         if (checkIn.status !== 'completed')
-          checkIn.time = displayCheckInTime(times[checkIn.period]);
+          checkIn.time = displayCheckInTime(times[checkIn.slot]);
       }
       return { ...participant, checkInTimes: { ...times } };
     },
@@ -227,16 +234,6 @@ export function createMockApi(
       authorize(value);
       participant = { ...participant, reminders: enabled };
       return { ...participant };
-    },
-    async getInsights(value) {
-      await wait();
-      authorize(value);
-      return scenario === 'insights-ready'
-        ? [
-            { label: 'Completed demo check-ins', value: '19 of 21' },
-            { label: 'Study duration', value: '7 days' },
-          ]
-        : [];
     },
   };
 }

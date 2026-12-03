@@ -1,5 +1,8 @@
-export type Period = 'morning' | 'afternoon' | 'evening';
-export type CheckInTimes = Record<Period, string>;
+/** Check-ins are numbered 1 to 3 within a study day, never named by time of day. */
+export const SLOTS = [1, 2, 3] as const;
+export type Slot = (typeof SLOTS)[number];
+/** Local times as HH:MM (24-hour), keyed by slot. */
+export type CheckInTimes = Record<Slot, string>;
 export type CheckInStatus = 'completed' | 'available' | 'upcoming';
 export interface Participant {
   id: string;
@@ -14,7 +17,7 @@ export interface Session {
 }
 export interface CheckIn {
   id: string;
-  period: Period;
+  slot: Slot;
   time: string;
   status: CheckInStatus;
 }
@@ -22,7 +25,13 @@ export interface Study {
   id: string;
   day: number;
   totalDays: number;
+  /** Check-ins completed so far in this burst, across all days. */
+  completedInBurst: number;
   checkIns: CheckIn[];
+}
+/** All check-ins in the burst: days × check-ins per day. */
+export function checkInsInBurst(study: Pick<Study, 'totalDays'>): number {
+  return study.totalDays * SLOTS.length;
 }
 export interface Question {
   id: string;
@@ -45,10 +54,6 @@ export interface Submission {
 export interface Receipt {
   id: string;
   completedAt: string;
-}
-export interface Insight {
-  label: string;
-  value: string;
 }
 export type Loadable<T> =
   | { status: 'loading' }

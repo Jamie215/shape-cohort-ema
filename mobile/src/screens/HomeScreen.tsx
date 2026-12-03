@@ -14,6 +14,7 @@ import {
   layout,
 } from '../design/components';
 import { StudyVideo } from '../design/StudyVideo';
+import { checkInsInBurst } from '../domain/models';
 import { CheckInRow } from '../design/CheckInRow';
 import { tokens as t } from '../design/tokens';
 export function HomeScreen() {
@@ -55,6 +56,10 @@ export function HomeScreen() {
               <Typography variant="small">
                 {state.data.checkIns.length} check-ins today
                 {demo ? ' • Demo' : ''}
+              </Typography>
+              <Typography variant="small">
+                {state.data.completedInBurst} of {checkInsInBurst(state.data)}{' '}
+                check-ins completed so far
               </Typography>
               <Progress
                 value={state.data.day / state.data.totalDays}
