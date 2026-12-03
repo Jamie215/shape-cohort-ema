@@ -20,13 +20,6 @@ rather than memory.
 | [`mobile/`](mobile/) | The iPhone and Android app (React Native, Expo, TypeScript). Started from the MSK-IF prototype. |
 | `.github/`           | Automatic checks that run on every pull request, and the pull request template.                 |
 
-## Who does what
-
-- **App (this repository):** Jamie Kim.
-- **Backend API and database:** the Empower team, built to an API contract
-  written in this repository.
-- **Questionnaire content, schedule and burst rules:** the research team
-  (Codie Primeau, PI) with the Patient and Community Co-Governance Group.
 
 ## Tech stack
 
