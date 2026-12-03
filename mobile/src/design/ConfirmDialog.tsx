@@ -5,15 +5,15 @@ export function ConfirmDialog({
   visible,
   onCancel,
   onConfirm,
-  title = 'Leave this check-in?',
-  message = 'Your answers will be discarded. You can start this check-in again from Home.',
-  cancelLabel = 'Keep answering',
-  confirmLabel = 'Discard answers',
+  title,
+  message,
+  cancelLabel,
+  confirmLabel,
 }: {
-  title?: string;
-  message?: string;
-  cancelLabel?: string;
-  confirmLabel?: string;
+  title: string;
+  message: string;
+  cancelLabel: string;
+  confirmLabel: string;
   visible: boolean;
   onCancel: () => void;
   onConfirm: () => void;

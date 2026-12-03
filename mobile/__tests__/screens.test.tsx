@@ -10,11 +10,10 @@ import { LoginScreen } from '../src/screens/LoginScreen';
 import { QuestionnaireScreen } from '../src/screens/QuestionnaireScreen';
 import { demoQuestionnaire } from '../src/data/mockApi';
 import { AppError, Receipt } from '../src/domain/models';
-import { useApp, useResource } from '../src/application/AppProvider';
-jest.mock('../src/application/AppProvider', () => ({
-  useApp: jest.fn(),
-  useResource: jest.fn(),
-}));
+import { useApp } from '../src/application/AppProvider';
+import { useResource } from '../src/application/useResource';
+jest.mock('../src/application/AppProvider', () => ({ useApp: jest.fn() }));
+jest.mock('../src/application/useResource', () => ({ useResource: jest.fn() }));
 jest.mock('@expo/vector-icons/Feather', () => () => null);
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),

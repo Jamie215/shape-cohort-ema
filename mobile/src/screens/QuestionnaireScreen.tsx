@@ -1,15 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  AccessibilityInfo,
-  StyleSheet,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { NavigationAction, usePreventRemove } from '@react-navigation/native';
 import * as Crypto from 'expo-crypto';
 import { RootStackParams } from '../navigation/types';
-import { useApp, useResource } from '../application/AppProvider';
+import { useApp } from '../application/AppProvider';
+import { useBusyAction } from '../application/useBusyAction';
+import { useResource } from '../application/useResource';
 import {
   Answers,
   AppError,
@@ -24,13 +21,21 @@ import {
   IconButton,
   Notice,
   Progress,
-  ResourceState,
+  LoadableState,
   Screen,
   Typography,
   layout,
 } from '../design/components';
 import { ConfirmDialog } from '../design/ConfirmDialog';
 import { tokens as t } from '../design/tokens';
+import { useCompactLayout } from '../design/useCompactLayout';
+
+/** Splits items into rows of `size`. */
+function rows<T>(items: T[], size: number): T[][] {
+  return Array.from({ length: Math.ceil(items.length / size) }, (_, i) =>
+    items.slice(i * size, (i + 1) * size),
+  );
+}
 export function QuestionnaireScreen({
   navigation,
   route,
@@ -45,20 +50,18 @@ export function QuestionnaireScreen({
   const { state, reload } = useResource(load);
   const [answers, setAnswers] = useState<Answers>({});
   const [step, setStep] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
   const [receipt, setReceipt] = useState<Receipt>();
   const [leaveAction, setLeaveAction] = useState<NavigationAction>();
   const [discard, setDiscard] = useState(false);
-  const pending = useRef(false);
+  const { busy, error, setError, pendingRef, run } = useBusyAction();
   const retry = useRef<{ fingerprint: string; key: string } | undefined>(
     undefined,
   );
-  const { fontScale, width } = useWindowDimensions();
+  const columns = useCompactLayout() ? 2 : 3;
   usePreventRemove(
     !receipt && !discard && Object.keys(answers).length > 0,
     ({ data }) => {
-      if (pending.current) {
+      if (pendingRef.current) {
         AccessibilityInfo.announceForAccessibility(
           'Please wait until your check-in finishes saving.',
         );
@@ -83,14 +86,14 @@ export function QuestionnaireScreen({
     setError(undefined);
   }
   function back() {
-    if (pending.current) return;
+    if (pendingRef.current) return;
     if (step > 0) {
       setStep((n) => n - 1);
       setError(undefined);
     } else navigation.goBack();
   }
   async function next() {
-    if (state.status !== 'ready' || !complete || pending.current) return;
+    if (state.status !== 'ready' || !complete || pendingRef.current) return;
     if (!finalStep) {
       setStep((n) => n + 1);
       AccessibilityInfo.announceForAccessibility(
@@ -98,28 +101,26 @@ export function QuestionnaireScreen({
       );
       return;
     }
-    pending.current = true;
-    setBusy(true);
-    setError(undefined);
-    try {
-      validateSubmission(state.data, answers);
-      const fingerprint = JSON.stringify(answers);
-      if (retry.current?.fingerprint !== fingerprint)
-        retry.current = { fingerprint, key: Crypto.randomUUID() };
-      const result = await api.submit(session!.token, {
-        checkInId: checkIn.id,
-        questionnaireVersion: state.data.version,
-        answers,
-        idempotencyKey: retry.current.key,
-      });
-      setReceipt(result);
-    } catch (e) {
-      if (e instanceof AppError && e.code === 'auth') expire();
-      else setError(errorMessage(e));
-    } finally {
-      pending.current = false;
-      setBusy(false);
-    }
+    const questionnaire = state.data;
+    await run(
+      async () => {
+        validateSubmission(questionnaire, answers);
+        const fingerprint = JSON.stringify(answers);
+        if (retry.current?.fingerprint !== fingerprint)
+          retry.current = { fingerprint, key: Crypto.randomUUID() };
+        const result = await api.submit(token, {
+          checkInId: checkIn.id,
+          questionnaireVersion: questionnaire.version,
+          answers,
+          idempotencyKey: retry.current.key,
+        });
+        setReceipt(result);
+      },
+      (e) => {
+        if (e instanceof AppError && e.code === 'auth') expire();
+        else setError(errorMessage(e));
+      },
+    );
   }
   return (
     <>
@@ -163,11 +164,7 @@ export function QuestionnaireScreen({
           <View style={{ width: t.size.touch }} />
         </View>
         {state.status !== 'ready' ? (
-          <ResourceState
-            loading={state.status === 'loading'}
-            message={state.status === 'error' ? state.message : undefined}
-            retry={reload}
-          />
+          <LoadableState state={state} retry={reload} />
         ) : (
           <>
             <View style={{ gap: t.space.sm }}>
@@ -184,61 +181,39 @@ export function QuestionnaireScreen({
                 Demo questions • for preview only
               </Typography>
             )}
-            {questions.map((q) => (
-              <View key={q.id} style={layout.section}>
-                <Typography variant="question" accessibilityRole="header">
-                  {q.label}
-                </Typography>
-                <View
-                  accessibilityRole="radiogroup"
-                  accessibilityLabel={q.label}
-                >
-                  {q.layout === 'grid'
-                    ? Array.from(
-                        {
-                          length: Math.ceil(
-                            q.options.length /
-                              (fontScale > 1.3 || width < 360 ? 2 : 3),
-                          ),
-                        },
-                        (_, row) => {
-                          const columns =
-                            fontScale > 1.3 || width < 360 ? 2 : 3;
-                          return (
-                            <View key={row} style={s.grid}>
-                              {q.options
-                                .slice(row * columns, (row + 1) * columns)
-                                .map((option) => (
-                                  <Choice
-                                    key={option}
-                                    label={option}
-                                    selected={answers[q.id] === option}
-                                    disabled={busy}
-                                    onPress={() => {
-                                      if (!pending.current)
-                                        select(q.id, option);
-                                    }}
-                                    grid
-                                  />
-                                ))}
-                            </View>
-                          );
-                        },
-                      )
-                    : q.options.map((option) => (
-                        <Choice
-                          key={option}
-                          label={option}
-                          selected={answers[q.id] === option}
-                          disabled={busy}
-                          onPress={() => {
-                            if (!pending.current) select(q.id, option);
-                          }}
-                        />
-                      ))}
+            {questions.map((q) => {
+              const choices = q.options.map((option) => (
+                <Choice
+                  key={option}
+                  label={option}
+                  selected={answers[q.id] === option}
+                  disabled={busy}
+                  onPress={() => {
+                    if (!pendingRef.current) select(q.id, option);
+                  }}
+                  grid={q.layout === 'grid'}
+                />
+              ));
+              return (
+                <View key={q.id} style={layout.section}>
+                  <Typography variant="question" accessibilityRole="header">
+                    {q.label}
+                  </Typography>
+                  <View
+                    accessibilityRole="radiogroup"
+                    accessibilityLabel={q.label}
+                  >
+                    {q.layout === 'grid'
+                      ? rows(choices, columns).map((row, i) => (
+                          <View key={i} style={s.grid}>
+                            {row}
+                          </View>
+                        ))
+                      : choices}
+                  </View>
                 </View>
-              </View>
-            ))}
+              );
+            })}
             {!complete && (
               <Typography variant="small" style={{ color: t.color.muted }}>
                 Choose an answer for each question to continue.
@@ -250,6 +225,10 @@ export function QuestionnaireScreen({
       </Screen>
       <ConfirmDialog
         visible={!!leaveAction && !discard}
+        title="Leave this check-in?"
+        message="Your answers will be discarded. You can start this check-in again from Home."
+        cancelLabel="Keep answering"
+        confirmLabel="Discard answers"
         onCancel={() => setLeaveAction(undefined)}
         onConfirm={() => setDiscard(true)}
       />

@@ -7,12 +7,7 @@ import React, {
   useCallback,
 } from 'react';
 import { EmaApi, SessionStore } from '../data/contracts';
-import {
-  AppError,
-  Session,
-  CheckInTimes,
-  errorMessage,
-} from '../domain/models';
+import { AppError, CheckInTimes, Participant, Session } from '../domain/models';
 interface AppContextValue {
   api: EmaApi;
   session: Session | null;
@@ -109,11 +104,14 @@ export function AppProvider({
       );
     }
   }
-  async function updateReminders(enabled: boolean) {
+  /** Saves a participant change, ignoring the reply if the session changed meanwhile. */
+  async function updateParticipant(
+    call: (token: string) => Promise<Participant>,
+  ) {
     if (!session) return;
     const current = generation.current;
     try {
-      const participant = await api.setReminders(session.token, enabled);
+      const participant = await call(session.token);
       if (current === generation.current)
         setSession((old) => (old ? { ...old, participant } : old));
     } catch (error) {
@@ -121,18 +119,10 @@ export function AppProvider({
       throw error;
     }
   }
-  async function updateCheckInTimes(times: CheckInTimes) {
-    if (!session) return;
-    const current = generation.current;
-    try {
-      const participant = await api.setCheckInTimes(session.token, times);
-      if (current === generation.current)
-        setSession((old) => (old ? { ...old, participant } : old));
-    } catch (error) {
-      if (error instanceof AppError && error.code === 'auth') expire();
-      throw error;
-    }
-  }
+  const updateReminders = (enabled: boolean) =>
+    updateParticipant((token) => api.setReminders(token, enabled));
+  const updateCheckInTimes = (times: CheckInTimes) =>
+    updateParticipant((token) => api.setCheckInTimes(token, times));
   return (
     <AppContext.Provider
       value={{
@@ -156,39 +146,4 @@ export function useApp() {
   const context = useContext(AppContext);
   if (!context) throw new Error('AppProvider is required');
   return context;
-}
-export function useResource<T>(load: () => Promise<T>) {
-  const [result, setResult] = useState<{
-    load: () => Promise<T>;
-    revision: number;
-    state: import('../domain/models').Loadable<T>;
-  }>();
-  const [revision, setRevision] = useState(0);
-  const { expire } = useApp();
-  useEffect(() => {
-    let active = true;
-    void load()
-      .then((data) => {
-        if (active)
-          setResult({ load, revision, state: { status: 'ready', data } });
-      })
-      .catch((error) => {
-        if (!active) return;
-        if (error instanceof AppError && error.code === 'auth') expire();
-        else
-          setResult({
-            load,
-            revision,
-            state: { status: 'error', message: errorMessage(error) },
-          });
-      });
-    return () => {
-      active = false;
-    };
-  }, [load, revision, expire]);
-  const state: import('../domain/models').Loadable<T> =
-    result?.load === load && result.revision === revision
-      ? result.state
-      : { status: 'loading' };
-  return { state, reload: useCallback(() => setRevision((r) => r + 1), []) };
 }

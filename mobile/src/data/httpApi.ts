@@ -53,6 +53,12 @@ export function createHttpApi(baseUrl: string): EmaApi {
       clearTimeout(timeout);
     }
   }
+  async function patchPreferences(token: string, body: unknown) {
+    return decode(
+      await request('/v1/participant/preferences', token, body, 'PATCH'),
+      isParticipant,
+    );
+  }
   return {
     signIn: async (email, password) =>
       decode(
@@ -83,25 +89,9 @@ export function createHttpApi(baseUrl: string): EmaApi {
         ),
         isReceipt,
       ),
-    setReminders: async (token, enabled) =>
-      decode(
-        await request(
-          '/v1/participant/preferences',
-          token,
-          { reminders: enabled },
-          'PATCH',
-        ),
-        isParticipant,
-      ),
-    setCheckInTimes: async (token, times) =>
-      decode(
-        await request(
-          '/v1/participant/preferences',
-          token,
-          { checkInTimes: times },
-          'PATCH',
-        ),
-        isParticipant,
-      ),
+    setReminders: (token, enabled) =>
+      patchPreferences(token, { reminders: enabled }),
+    setCheckInTimes: (token, times) =>
+      patchPreferences(token, { checkInTimes: times }),
   };
 }

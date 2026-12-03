@@ -1,7 +1,9 @@
 import { TimeField } from './TimeField';
-import { useRef, useState } from 'react';
-import { View, useWindowDimensions } from 'react-native';
-import { CheckInTimes, SLOTS, errorMessage, slotLabel } from '../domain/models';
+import { useState } from 'react';
+import { View } from 'react-native';
+import { useBusyAction } from '../application/useBusyAction';
+import { useCompactLayout } from './useCompactLayout';
+import { CheckInTimes, SLOTS, slotLabel } from '../domain/models';
 import {
   checkInTimesRule,
   defaultCheckInTimes,
@@ -21,34 +23,23 @@ export function CheckInTimePreferences({
   demo: boolean;
   disabled?: boolean;
 }) {
-  const { width, fontScale } = useWindowDimensions();
-  const stacked = width < 360 || fontScale > 1.3;
+  const stacked = useCompactLayout();
   const current = saved ?? defaultCheckInTimes;
   const [draft, setDraft] = useState<CheckInTimes>({ ...current });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
   const [success, setSuccess] = useState(false);
-  const pending = useRef(false);
+  const { busy, error, setError, pendingRef, run } = useBusyAction();
   const changed = SLOTS.some((slot) => draft[slot] !== current[slot]);
   async function save() {
-    if (pending.current) return;
+    if (pendingRef.current) return;
     setSuccess(false);
     if (!validCheckInTimes(draft)) {
       setError(checkInTimesRule());
       return;
     }
-    pending.current = true;
-    setBusy(true);
-    setError(undefined);
-    try {
+    await run(async () => {
       await onSave({ ...draft });
       setSuccess(true);
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      pending.current = false;
-      setBusy(false);
-    }
+    });
   }
   return (
     <Card style={{ gap: t.space.lg }}>

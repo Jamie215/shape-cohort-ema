@@ -10,34 +10,25 @@ import {
 } from '../design/components';
 import { tokens as t } from '../design/tokens';
 import { useApp } from '../application/AppProvider';
+import { useBusyAction } from '../application/useBusyAction';
 import { validateLogin } from '../domain/validation';
-import { errorMessage } from '../domain/models';
 export function LoginScreen() {
   const { signIn, demo, sessionMessage } = useApp();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [visible, setVisible] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [touched, setTouched] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, setError, run } = useBusyAction();
   const passwordRef = useRef<TextInput>(null);
-  const pending = useRef(false);
   const errors = validateLogin(email, password);
   async function submit() {
     setTouched(true);
     setError(undefined);
-    if (errors.email || errors.password || pending.current) return;
-    pending.current = true;
-    setBusy(true);
-    Keyboard.dismiss();
-    try {
+    if (errors.email || errors.password) return;
+    await run(async () => {
+      Keyboard.dismiss();
       await signIn(email, password);
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      pending.current = false;
-      setBusy(false);
-    }
+    });
   }
   return (
     <Screen style={s.content}>

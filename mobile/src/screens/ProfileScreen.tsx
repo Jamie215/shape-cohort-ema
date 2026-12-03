@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import {
   Linking,
   Platform,
@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { useApp } from '../application/AppProvider';
-import { errorMessage } from '../domain/models';
+import { useBusyAction } from '../application/useBusyAction';
 import { Card, Notice, Screen, Typography, layout } from '../design/components';
 import { tokens as t } from '../design/tokens';
 import { ConfirmDialog } from '../design/ConfirmDialog';
@@ -18,24 +18,11 @@ export function ProfileScreen() {
   const { session, updateReminders, updateCheckInTimes, signOut, demo } =
     useApp();
   const [confirmLogout, setConfirmLogout] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
   const [message, setMessage] = useState<string>();
-  const pending = useRef(false);
-  async function action(run: () => Promise<void>) {
-    if (pending.current) return;
-    pending.current = true;
-    setBusy(true);
-    setError(undefined);
+  const { busy, error, run } = useBusyAction();
+  function action(task: () => Promise<void>, onError?: (e: unknown) => void) {
     setMessage(undefined);
-    try {
-      await run();
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-      pending.current = false;
-    }
+    return run(task, onError);
   }
   return (
     <Screen style={layout.stack}>
@@ -122,18 +109,15 @@ export function ProfileScreen() {
         saved={session?.participant.checkInTimes}
         demo={demo}
         disabled={busy}
-        onSave={async (times) => {
-          pending.current = true;
-          setBusy(true);
-          setMessage(undefined);
-          setError(undefined);
-          try {
-            await updateCheckInTimes(times);
-          } finally {
-            pending.current = false;
-            setBusy(false);
-          }
-        }}
+        onSave={(times) =>
+          // The card shows its own error, so pass failures back to it.
+          action(
+            () => updateCheckInTimes(times),
+            (e) => {
+              throw e;
+            },
+          )
+        }
       />
       <Pressable
         accessibilityRole="button"

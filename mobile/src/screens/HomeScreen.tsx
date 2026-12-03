@@ -4,11 +4,12 @@ import Feather from '@expo/vector-icons/Feather';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParams } from '../navigation/types';
-import { useApp, useResource } from '../application/AppProvider';
+import { useApp } from '../application/AppProvider';
+import { useStudy } from '../application/useResource';
 import {
   Card,
   Progress,
-  ResourceState,
+  LoadableState,
   Screen,
   Typography,
   layout,
@@ -18,12 +19,10 @@ import { checkInsInBurst } from '../domain/models';
 import { CheckInRow } from '../design/CheckInRow';
 import { tokens as t } from '../design/tokens';
 export function HomeScreen() {
-  const { api, session, demo } = useApp();
-  const token = session?.token ?? '';
+  const { session, demo } = useApp();
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParams>>();
-  const load = useCallback(() => api.getStudy(token), [api, token]);
-  const { state, reload } = useResource(load);
+  const { state, reload } = useStudy();
   useFocusEffect(
     useCallback(() => {
       reload();
@@ -35,11 +34,7 @@ export function HomeScreen() {
         Hello, {session?.participant.firstName}
       </Typography>
       {state.status !== 'ready' ? (
-        <ResourceState
-          loading={state.status === 'loading'}
-          message={state.status === 'error' ? state.message : undefined}
-          retry={reload}
-        />
+        <LoadableState state={state} retry={reload} />
       ) : (
         <>
           <Card style={s.studyCard}>

@@ -1,11 +1,11 @@
-import { useCallback } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParams } from '../navigation/types';
-import { useApp, useResource } from '../application/AppProvider';
+import { useApp } from '../application/AppProvider';
+import { useStudy } from '../application/useResource';
 import {
   Button,
-  ResourceState,
+  LoadableState,
   Screen,
   Typography,
   layout,
@@ -17,10 +17,8 @@ export function ConfirmationScreen({
   navigation,
   route,
 }: NativeStackScreenProps<RootStackParams, 'Confirmation'>) {
-  const { api, session, demo } = useApp();
-  const token = session?.token ?? '';
-  const load = useCallback(() => api.getStudy(token), [api, token]);
-  const { state, reload } = useResource(load);
+  const { session, demo } = useApp();
+  const { state, reload } = useStudy();
   const next =
     state.status === 'ready'
       ? state.data.checkIns.find(
@@ -58,11 +56,7 @@ export function ConfirmationScreen({
           What’s next?
         </Typography>
         {state.status !== 'ready' ? (
-          <ResourceState
-            loading={state.status === 'loading'}
-            message={state.status === 'error' ? state.message : undefined}
-            retry={reload}
-          />
+          <LoadableState state={state} retry={reload} />
         ) : next ? (
           <>
             <Typography>

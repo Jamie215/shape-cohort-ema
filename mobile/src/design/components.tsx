@@ -19,6 +19,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
+import { Loadable } from '../domain/models';
 import { tokens as t } from './tokens';
 export function ResponsiveImage({
   source,
@@ -320,12 +321,10 @@ export function Screen({
   children,
   footer,
   style,
-  top = true,
 }: {
   children: React.ReactNode;
   footer?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
-  top?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   return (
@@ -345,9 +344,7 @@ export function Screen({
         contentContainerStyle={[
           s.scroll,
           {
-            paddingTop: top
-              ? Math.max(insets.top, t.space.xxl) + t.space.xxl
-              : insets.top,
+            paddingTop: Math.max(insets.top, t.space.xxl) + t.space.xxl,
             paddingBottom: t.space.xl + (footer ? 0 : insets.bottom),
           },
         ]}
@@ -399,6 +396,22 @@ export function ResourceState({
         </>
       )}
     </View>
+  );
+}
+/** Loading spinner or error with retry, for a resource that is not ready yet. */
+export function LoadableState({
+  state,
+  retry,
+}: {
+  state: Exclude<Loadable<unknown>, { status: 'ready' }>;
+  retry: () => void;
+}) {
+  return (
+    <ResourceState
+      loading={state.status === 'loading'}
+      message={state.status === 'error' ? state.message : undefined}
+      retry={retry}
+    />
   );
 }
 export const layout = StyleSheet.create({
