@@ -1,6 +1,12 @@
 /** Check-ins are numbered 1 to 3 within a study day, never named by time of day. */
 export const SLOTS = [1, 2, 3] as const;
 export type Slot = (typeof SLOTS)[number];
+/** How each slot is named to participants. */
+export const slotLabel: Record<Slot, string> = {
+  1: 'First',
+  2: 'Second',
+  3: 'Third',
+};
 /** Local times as HH:MM (24-hour), keyed by slot. */
 export type CheckInTimes = Record<Slot, string>;
 export type CheckInStatus = 'completed' | 'available' | 'upcoming';

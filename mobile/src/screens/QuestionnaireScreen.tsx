@@ -10,7 +10,13 @@ import { NavigationAction, usePreventRemove } from '@react-navigation/native';
 import * as Crypto from 'expo-crypto';
 import { RootStackParams } from '../navigation/types';
 import { useApp, useResource } from '../application/AppProvider';
-import { Answers, AppError, Receipt, errorMessage } from '../domain/models';
+import {
+  Answers,
+  AppError,
+  Receipt,
+  errorMessage,
+  slotLabel,
+} from '../domain/models';
 import { stepComplete, validateSubmission } from '../domain/validation';
 import {
   Button,
@@ -24,7 +30,6 @@ import {
   layout,
 } from '../design/components';
 import { ConfirmDialog } from '../design/ConfirmDialog';
-import { slotLabel } from '../design/CheckInRow';
 import { tokens as t } from '../design/tokens';
 export function QuestionnaireScreen({
   navigation,

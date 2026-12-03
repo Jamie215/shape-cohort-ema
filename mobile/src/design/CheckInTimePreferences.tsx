@@ -1,8 +1,7 @@
-import { slotLabel } from './CheckInRow';
 import { TimeField } from './TimeField';
 import { useRef, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
-import { CheckInTimes, SLOTS, errorMessage } from '../domain/models';
+import { CheckInTimes, SLOTS, errorMessage, slotLabel } from '../domain/models';
 import {
   checkInTimesRule,
   defaultCheckInTimes,

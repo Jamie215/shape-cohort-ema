@@ -1,16 +1,11 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
-import { CheckIn, Slot } from '../domain/models';
+import { CheckIn, Slot, slotLabel } from '../domain/models';
 import { Typography } from './components';
 import { tokens as t } from './tokens';
-export const slotLabel: Record<Slot, string> = {
-  1: 'First',
-  2: 'Second',
-  3: 'Third',
-};
-export function SlotIcon({ slot }: { slot: Slot }) {
+function SlotIcon({ slot }: { slot: Slot }) {
   return (
-    <View style={[s.icon, { backgroundColor: t.color.evening }]}>
+    <View style={[s.icon, { backgroundColor: t.color.slotTint }]}>
       <Typography variant="button" style={{ color: t.color.primary }}>
         {slot}
       </Typography>

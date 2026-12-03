@@ -10,7 +10,8 @@ import {
   Typography,
   layout,
 } from '../design/components';
-import { CheckInRow, slotLabel } from '../design/CheckInRow';
+import { CheckInRow } from '../design/CheckInRow';
+import { slotLabel } from '../domain/models';
 import { tokens as t } from '../design/tokens';
 export function ConfirmationScreen({
   navigation,

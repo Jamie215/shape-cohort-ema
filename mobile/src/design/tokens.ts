@@ -31,12 +31,7 @@ export const tokens = {
     errorTint: '#F3E5E5',
     success: palette.green200,
     successTint: '#E5F3EB',
-    morning: '#FFF4D9',
-    morningInk: '#986B00',
-    afternoon: '#FFEBDD',
-    afternoonInk: '#B54A00',
-    evening: '#E4F2F6',
-    eveningInk: '#397C99',
+    slotTint: '#E4F2F6',
   },
   space: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 },
   type: {
