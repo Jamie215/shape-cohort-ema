@@ -1,8 +1,10 @@
 import {
+  checkInTimesRule,
   defaultCheckInTimes,
   validCheckInTimes,
   displayCheckInTime,
 } from '../domain/checkInTimes';
+import { provisionalProtocol } from '../domain/protocol';
 import { EmaApi } from './contracts';
 import {
   AppError,
@@ -93,7 +95,7 @@ export function createMockApi(
   const study: Study = {
     id: 'ema-demo-study',
     day: scenario === 'insights-ready' ? 7 : 3,
-    totalDays: 7,
+    totalDays: provisionalProtocol.burstLengthDays,
     checkIns:
       scenario === 'empty'
         ? []
@@ -211,10 +213,7 @@ export function createMockApi(
       await wait();
       authorize(value);
       if (!validCheckInTimes(times))
-        throw new AppError(
-          'validation',
-          'Choose different valid times in first, second, third order within a 24-hour cycle; times may cross midnight.',
-        );
+        throw new AppError('validation', checkInTimesRule());
       participant = { ...participant, checkInTimes: { ...times } };
       for (const checkIn of study.checkIns) {
         if (checkIn.status !== 'completed')

@@ -3,7 +3,11 @@ import { TimeField } from './TimeField';
 import { useRef, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { CheckInTimes, SLOTS, errorMessage } from '../domain/models';
-import { defaultCheckInTimes, validCheckInTimes } from '../domain/checkInTimes';
+import {
+  checkInTimesRule,
+  defaultCheckInTimes,
+  validCheckInTimes,
+} from '../domain/checkInTimes';
 import { Button, Card, Notice, Typography, layout } from './components';
 import { tokens as t } from './tokens';
 
@@ -31,9 +35,7 @@ export function CheckInTimePreferences({
     if (pending.current) return;
     setSuccess(false);
     if (!validCheckInTimes(draft)) {
-      setError(
-        'Choose three different valid times in first, second, third order within a 24-hour cycle. Times may cross midnight.',
-      );
+      setError(checkInTimesRule());
       return;
     }
     pending.current = true;

@@ -75,7 +75,7 @@ test('form validates before saving, preserves failed changes and allows cancel',
   fireEvent.changeText(screen.getByLabelText('Second check-in time'), '07:00');
   fireEvent.press(screen.getByLabelText('Save times'));
   expect(save).not.toHaveBeenCalled();
-  expect(screen.getByText(/Choose three different valid times/)).toBeTruthy();
+  expect(screen.getByText(/at least 2 hours apart/)).toBeTruthy();
   fireEvent.changeText(screen.getByLabelText('Second check-in time'), '14:30');
   fireEvent.press(screen.getByLabelText('Save times'));
   await waitFor(() =>

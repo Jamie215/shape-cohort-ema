@@ -74,4 +74,8 @@ See [design review](docs/DESIGN_REVIEW.md), [developer handoff](docs/HANDOFF.md)
 
 The stack follows the [Expo project approach](https://docs.expo.dev/get-started/create-a-project/), using SDK-compatible modules from [Expo's SDK reference](https://docs.expo.dev/versions/latest/). SDK 57 template dependency versions were read from the official package registry, then the actual project was type-checked, tested and bundled locally.
 
-Profile check-in times can be edited in local 24-hour format and saved or cancelled. Saved demo times update available/upcoming Home rows; completed check-ins keep their original time. Preferences reset with the demo adapter process. The proposed HTTP preferences endpoint supports the same typed values, but real scheduling and notifications remain backend responsibilities.
+## Study protocol (provisional)
+
+The study's scheduling rules live in one file, `src/domain/protocol.ts`: burst length (7 days), how long a check-in stays open (2 hours), whether late answers count (no), the minimum gap between check-ins (2 hours), reminder timing (one reminder after 30 minutes), and the time zone rule (follow the phone). **These are placeholders** until the research team decides the rules; change them in that file only. Today the app uses the burst length and the minimum gap; the rest is used as the schedule engine and reminders are built.
+
+Profile check-in times can be edited in local 24-hour format and saved or cancelled. Times must be at least the protocol's minimum gap apart (2 hours), including from the third check-in to the next day's first. Saved demo times update available/upcoming Home rows; completed check-ins keep their original time. Preferences reset with the demo adapter process. The proposed HTTP preferences endpoint supports the same typed values, but real scheduling and notifications remain backend responsibilities.
