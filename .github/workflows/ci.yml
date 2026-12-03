@@ -32,5 +32,29 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+
+  # Advisory only: not a required check in the `main` ruleset, so it never
+  # blocks merging. It fails whenever Expo publishes a newer patch release,
+  # which happens regardless of what a pull request changes.
+  expo-sdk:
+    name: Expo SDK compatibility (advisory)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: mobile/package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: mobile/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
       - name: Check dependencies match the Expo SDK
         run: pnpm exec expo install --check
