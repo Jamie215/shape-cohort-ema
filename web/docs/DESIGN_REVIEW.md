@@ -26,7 +26,7 @@ Reusable primitives: typography; primary/secondary/text buttons; labeled input w
 
 Foundations define Inter: heading 600/24, page name 600/16, question 600/14, body 400/14, small 400/12, button 600/14. Line heights were not specified in the reviewed scale and are documented implementation assumptions (30/24/20/20/18/20).
 
-4-pixel spacing base: 4, 8, 12, 16, 24, 32. Blue primitives: `#002F4A`, `#003D60`, `#005586`, `#0076BA`, `#008DDF`, `#DDE9F0`. Neutral primitives: `#000000`, `#535353`, `#E3E3E3`, `#F9F9F9`, `#FFFFFF`. Error `#880000`; success `#008839`. Role mappings and all implementation extensions live in `src/design/tokens.ts`.
+4-pixel spacing base: 4, 8, 12, 16, 24, 32. Blue primitives: `#002F4A`, `#003D60`, `#005586`, `#0076BA`, `#008DDF`, `#DDE9F0`. Neutral primitives: `#000000`, `#535353`, `#E3E3E3`, `#F9F9F9`, `#FFFFFF`. Error `#880000`; success `#008839`. Role mappings and all implementation extensions live in `src/styles.css` as CSS custom properties (originally `src/design/tokens.ts` in the React Native app).
 
 Implementation extensions: line heights; control/card/pill radii; 48-pixel touch targets; semantic notice backgrounds; pastel period-icon colors. These are centralized assumptions, not claimed exported Figma variables. Icons use Feather equivalents; exact Iconoir vector exports were not acquired. Inter regular/semibold are bundled through leaf imports, and original raster assets are bundled locally.
 
@@ -61,3 +61,29 @@ User-requested extension: Profile includes a Check-in times card using shared fi
 7 October 2026: User selected mockup option 1. Profile now uses an inline three-row time-picker card with shared Save/Cancel. Web uses browser time inputs; iOS/Android use the system time picker. Compact layouts stack labels/controls for narrow screens or larger text. Validation, retry, and remaining Home schedule updates are retained. Native picker/device behavior remains unverified.
 
 Night-shift update: user requested First, Second, Third check-in labels across Home, Profile, questionnaire, confirmation and guide. Numbered icons replace daypart symbols. A neutral guide preview and placeholder video replace daypart copy in the original thumbnail. Preferences can cross midnight, e.g. 22:00 / 02:00 / 08:00. API keys remain compatible; production study-day rollover and real reminder scheduling require backend rules.
+
+## Web version (8 December 2026)
+
+The app became a web app embedded in EmPOWER's portal. Design changes that
+followed:
+
+- **Welcome, Login and Log out were removed.** Participants sign in to
+  EmPOWER, so EmPOWER owns those steps. `art-1.png` (welcome), `art-2.png`
+  and the EmPOWER logo are no longer used.
+- **Profile** links to account details only when the host passes a
+  `profileUrl`.
+- **Missed check-ins** are shown with a grey "Missed" label, now that
+  statuses follow the real clock. Overnight check-ins on the next date show
+  the weekday, e.g. "2:00 AM, Wed".
+- **Home** links to the written guide, shows the guide video only when an
+  address is configured, and explains a burst that has not started or has
+  finished.
+- **Text is 16 px** for body copy and inputs (design: 14 px). Phone
+  browsers zoom into inputs under 16 px, and larger text reads better.
+- **Controls are native HTML** (radio buttons, a switch, the browser's time
+  picker and dialog), restyled with the same tokens.
+- **Icons** are inline SVGs in Feather's style instead of icon fonts.
+- **The success artwork** (`art-3.png`) is resized to 400 px WebP (4 KB) so it
+  can be embedded in the handover file.
+- **Hover styles** apply only on devices with a mouse, so tapped buttons on
+  phones do not stay dark.
