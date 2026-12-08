@@ -8,53 +8,56 @@ permissions:
   contents: read
 
 jobs:
-  mobile:
-    name: Mobile app checks
+  web:
+    name: Web app checks
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: mobile
+        working-directory: web
     steps:
       - uses: actions/checkout@v7
 
       - uses: pnpm/action-setup@v6
         with:
-          package_json_file: mobile/package.json
+          package_json_file: web/package.json
 
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
-          cache-dependency-path: mobile/pnpm-lock.yaml
+          cache-dependency-path: web/pnpm-lock.yaml
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm validate-config dev-config/*.json
+      - run: pnpm build
+      - run: pnpm build:lib
 
-  # Advisory only: not a required check in the `main` ruleset, so it never
-  # blocks merging. It fails whenever Expo publishes a newer patch release,
-  # which happens regardless of what a pull request changes.
-  expo-sdk:
-    name: Expo SDK compatibility (advisory)
+  # Clicks through the handover build at iPhone and Android screen sizes.
+  e2e:
+    name: Mobile smoke test
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: mobile
+        working-directory: web
     steps:
       - uses: actions/checkout@v7
 
       - uses: pnpm/action-setup@v6
         with:
-          package_json_file: mobile/package.json
+          package_json_file: web/package.json
 
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
-          cache-dependency-path: mobile/pnpm-lock.yaml
+          cache-dependency-path: web/pnpm-lock.yaml
 
       - run: pnpm install --frozen-lockfile
-      - name: Check dependencies match the Expo SDK
-        run: pnpm exec expo install --check
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+        env:
+          CI: 'true'
