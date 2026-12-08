@@ -1,0 +1,11 @@
+{
+  "description": "Burst starts in three days; nothing is open yet.",
+  "participant": {
+    "id": "test-jordan",
+    "firstName": "Jordan",
+    "email": "jordan@example.com",
+    "reminders": true
+  },
+  "burst": { "id": "test-burst-future", "totalDays": 7, "startDaysAgo": -3 },
+  "completed": []
+}

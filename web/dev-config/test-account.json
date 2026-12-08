@@ -1,0 +1,18 @@
+{
+  "description": "Typical participant on day 3 of a 7-day burst, daytime schedule.",
+  "participant": {
+    "id": "test-alex",
+    "firstName": "Alex",
+    "email": "alex@example.com",
+    "reminders": true,
+    "checkInTimes": { "1": "08:00", "2": "13:00", "3": "20:00" }
+  },
+  "burst": { "id": "test-burst-1", "totalDays": 7, "startDaysAgo": 2 },
+  "completed": [
+    "day1-slot1",
+    "day1-slot2",
+    "day1-slot3",
+    "day2-slot1",
+    "day2-slot3"
+  ]
+}

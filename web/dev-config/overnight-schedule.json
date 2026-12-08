@@ -1,0 +1,12 @@
+{
+  "description": "Night-shift participant whose check-ins cross midnight (22:00, 02:00, 08:00).",
+  "participant": {
+    "id": "test-sam",
+    "firstName": "Sam",
+    "email": "sam@example.com",
+    "reminders": false,
+    "checkInTimes": { "1": "22:00", "2": "02:00", "3": "08:00" }
+  },
+  "burst": { "id": "test-burst-overnight", "totalDays": 7, "startDaysAgo": 1 },
+  "completed": ["day1-slot1", "day1-slot2"]
+}

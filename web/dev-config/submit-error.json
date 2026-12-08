@@ -1,0 +1,16 @@
+{
+  "description": "Every submission fails, to check that answers are kept and can be retried.",
+  "participant": {
+    "id": "test-alex",
+    "firstName": "Alex",
+    "email": "alex@example.com",
+    "reminders": true
+  },
+  "burst": {
+    "id": "test-burst-submit-error",
+    "totalDays": 7,
+    "startDaysAgo": 2
+  },
+  "completed": [],
+  "simulate": { "submitError": true }
+}
