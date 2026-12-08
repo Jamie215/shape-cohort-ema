@@ -14,7 +14,7 @@ libraries: no router, no state library, no icon font.
 | `src/data/`           | The `EmaApi` and `ReminderChannel` contracts, decoders, the test-config adapter, the example HTTP adapter and web push helper. |
 | `src/application/`    | `AppProvider` (participant, preferences, session end) and the in-memory router.                                                |
 | `src/design/`         | Shared components and icons.                                                                                                   |
-| `src/screens/`        | Home, Questionnaire, Confirmation, Profile and Guide.                                                                          |
+| `src/screens/`        | Home, Questionnaire, Confirmation, Profile and Guide (the Help tab).                                                           |
 | `src/styles.css`      | All styles, scoped under `.shape-ema`, with `se-` class names.                                                                 |
 | `dev-config/`         | Fictional test configurations.                                                                                                 |
 | `demo/`, `index.html` | The development preview: a stand-in host page with a configuration picker.                                                     |

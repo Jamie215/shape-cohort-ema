@@ -3,18 +3,20 @@
 Web version, run against fictional test configurations. This is not a
 production release, and it has not been connected to EmPOWER.
 
-Run in a Linux container with Node.js 24.23.0 and pnpm 11.19.0, from `web/`.
+Run in a Linux container with Node.js 22.23.5 and pnpm 11.19.0, from `web/`.
+The project asks for Node 24; pnpm warned about the older version, and every
+check still ran.
 
 | Check                                       | Result                                                      |
 | ------------------------------------------- | ----------------------------------------------------------- |
 | `pnpm format:check` (Prettier)              | Passed                                                      |
 | `pnpm lint` (ESLint)                        | Passed, no warnings                                         |
 | `pnpm typecheck` (TypeScript)               | Passed                                                      |
-| `pnpm test` (Vitest)                        | Passed: 8 files, 69 tests                                   |
+| `pnpm test` (Vitest)                        | Passed: 8 files, 72 tests                                   |
 | `pnpm validate-config dev-config/*.json`    | Passed: all 9 files match the schema                        |
 | `pnpm build` (development preview)          | Passed                                                      |
 | `pnpm build:lib` (handover file)            | Passed: `shape-ema.js` 265 KB (85 KB gzipped), CSS 10 KB    |
-| `pnpm test:e2e` (Playwright, Chromium)      | Passed: 6 tests (3 at iPhone 13 size, 3 at Pixel 7 size)    |
+| `pnpm test:e2e` (Playwright, Chromium)      | Passed: 8 tests (4 at iPhone 13 size, 4 at Pixel 7 size)    |
 | Real phones (iPhone Safari, Android Chrome) | Not run: no devices in this environment                     |
 | VoiceOver / TalkBack                        | Not run                                                     |
 | Inside EmPOWER's portal / real backend      | Not run: the adapter is EmPOWER's to write                  |
@@ -35,8 +37,9 @@ Run in a Linux container with Node.js 24.23.0 and pnpm 11.19.0, from `web/`.
   read back; state survives a reload until reset.
 - **Data checks**: every problem is reported with its field path; console
   messages name fields only, never values.
-- **Screens**: Home progress; load error and Try again; session end calls the
-  host once; questionnaire step gating, answers kept on Back, a single save
+- **Screens**: Home progress; the day-1 card that links to Help, and its
+  removal after the first check-in; the Help tab; load error and Try again;
+  session end calls the host once; questionnaire step gating, answers kept on Back, a single save
   despite repeated taps, a retry with the same key after a failure, the
   leave-with-answers dialog and the page-close warning; Profile time
   validation, failure, Cancel and save; reminders registering the device
@@ -46,8 +49,8 @@ Run in a Linux container with Node.js 24.23.0 and pnpm 11.19.0, from `web/`.
 - **Web push helper**: the Home Screen explanation when push is unavailable,
   blocked permission, and subscribing with the host's key.
 - **Phone-size browser test**: the handover file loaded into a bare host page
-  completes a check-in, changes times and shows an overnight schedule, with
-  no script errors, nothing wider than the screen, footer buttons in view,
+  completes a check-in, changes times, shows an overnight schedule and
+  follows the day-1 card to Help, with no script errors, nothing wider than the screen, footer buttons in view,
   all buttons at least 44 px tall, and the host's own styles unchanged.
 
 ## Not covered

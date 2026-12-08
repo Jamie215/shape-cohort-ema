@@ -13,6 +13,10 @@ is hidden. These are browser captures, not real-device screenshots.
 | --------------------------------------------- | ----------------------------------- | ------------------------------------------------- |
 | ![Confirmation](screenshots/confirmation.jpg) | ![Profile](screenshots/profile.jpg) | ![Check-in times](screenshots/check-in-times.jpg) |
 
-| Overnight schedule                               | Burst finished                                    |
-| ------------------------------------------------ | ------------------------------------------------- |
-| ![Overnight schedule](screenshots/overnight.jpg) | ![Finished burst](screenshots/burst-finished.jpg) |
+| Overnight schedule                               | Burst finished                                    | Day 1, before the first check-in             |
+| ------------------------------------------------ | ------------------------------------------------- | -------------------------------------------- |
+| ![Overnight schedule](screenshots/overnight.jpg) | ![Finished burst](screenshots/burst-finished.jpg) | ![Day-1 guide card](screenshots/day-one.jpg) |
+
+| Help                          |
+| ----------------------------- |
+| ![Help](screenshots/help.jpg) |
