@@ -1,0 +1,22 @@
+{
+  "description": "A check-in is open right now, whatever the time, to try the questionnaire. Reset to open a new one.",
+  "participant": {
+    "id": "test-casey",
+    "firstName": "Casey",
+    "email": "casey@example.com",
+    "reminders": true
+  },
+  "burst": {
+    "id": "test-burst-open-now",
+    "totalDays": 7,
+    "startDaysAgo": 2,
+    "opensNow": true
+  },
+  "completed": [
+    "day1-slot1",
+    "day1-slot2",
+    "day1-slot3",
+    "day2-slot1",
+    "day2-slot2"
+  ]
+}

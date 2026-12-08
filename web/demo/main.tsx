@@ -18,8 +18,8 @@ const configs = Object.fromEntries(
 );
 
 const params = new URLSearchParams(location.search);
-const name = params.get('config') ?? 'test-account';
-const config = configs[name] ?? configs['test-account']!;
+const name = params.get('config') ?? 'questionnaire-open';
+const config = configs[name] ?? configs['questionnaire-open']!;
 // ?now=2026-10-06T13:30 freezes the clock, e.g. for screenshots.
 const fixed = params.get('now');
 const now = fixed ? () => new Date(fixed) : undefined;
