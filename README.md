@@ -109,6 +109,33 @@ browser's phone view, or open it on a phone on the same Wi-Fi. The bar at
 the top switches between test configurations (for example an overnight
 schedule, or a finished burst) and resets the test data.
 
+## Preview site
+
+During development, a copy of the demo runs on Cloudflare Pages, so the team
+can try it on their own phones. It shows the same fictional test
+configurations as `pnpm dev`. It never holds real participant data, and it
+does not talk to EmPOWER.
+
+Cloudflare builds the site from this repository every time a branch is
+pushed. The main branch becomes the main address, and every other branch gets
+its own preview address. The project's settings in Cloudflare are:
+
+| Setting                | Value                      |
+| ---------------------- | -------------------------- |
+| Framework preset       | None                       |
+| Root directory         | `web`                      |
+| Build command          | `pnpm build`               |
+| Build output directory | `dist`                     |
+| Production branch      | `main`                     |
+| Environment variables  | `NODE_VERSION` = `24`      |
+|                        | `PNPM_VERSION` = `11.19.0` |
+
+Set the environment variables for both Production and Preview.
+
+Only invited people can open the site: Cloudflare Access asks for an email
+address and sends a one-time code. The file `web/public/_headers` also asks
+search engines not to list it.
+
 ## Checks
 
 Run these from `web/` before opening a pull request. GitHub runs the same
