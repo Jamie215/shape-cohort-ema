@@ -1,0 +1,208 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useApp, useResource } from '../application/AppProvider';
+import { useRouter } from '../application/router';
+import { AppError, Answers, CheckIn, errorMessage } from '../domain/models';
+import { stepComplete, validateSubmission } from '../domain/validation';
+import {
+  Button,
+  Notice,
+  Progress,
+  ResourceState,
+  Screen,
+  ScreenTitle,
+} from '../design/components';
+import { ConfirmDialog } from '../design/ConfirmDialog';
+import { Icon } from '../design/Icon';
+import { randomId, slotLabel } from '../design/format';
+
+export function QuestionnaireScreen({ checkIn }: { checkIn: CheckIn }) {
+  const { api, expire } = useApp();
+  const { navigate } = useRouter();
+  const load = useCallback(
+    () => api.getQuestionnaire(checkIn.id),
+    [api, checkIn.id],
+  );
+  const { state, reload } = useResource(load);
+  const [answers, setAnswers] = useState<Answers>({});
+  const [step, setStep] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const [status, setStatus] = useState('');
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const pending = useRef(false);
+  const retry = useRef<{ fingerprint: string; key: string } | undefined>(
+    undefined,
+  );
+  const unsaved = Object.keys(answers).length > 0;
+
+  // Warn before the page is closed or reloaded with answers not yet saved.
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [unsaved]);
+
+  const questions =
+    state.status === 'ready' ? (state.data.steps[step] ?? []) : [];
+  const complete = stepComplete(questions, answers);
+  const total = state.status === 'ready' ? state.data.steps.length : 0;
+  const finalStep = state.status === 'ready' && step === total - 1;
+
+  function select(id: string, answer: string) {
+    if (pending.current) return;
+    setAnswers((old) => ({ ...old, [id]: answer }));
+    setError(undefined);
+  }
+  function back() {
+    if (pending.current) return;
+    if (step > 0) {
+      setStep((n) => n - 1);
+      setError(undefined);
+      setStatus(`Step ${step} of ${total}`);
+    } else if (unsaved) setConfirmLeave(true);
+    else navigate({ name: 'home' });
+  }
+  async function next() {
+    if (state.status !== 'ready' || !complete || pending.current) return;
+    if (!finalStep) {
+      setStep((n) => n + 1);
+      setStatus(`Step ${step + 2} of ${total}`);
+      return;
+    }
+    pending.current = true;
+    setBusy(true);
+    setError(undefined);
+    try {
+      validateSubmission(state.data, answers);
+      // Reuse the key while the answers are unchanged, so a retry after a
+      // lost response cannot save the check-in twice.
+      const fingerprint = JSON.stringify(answers);
+      if (retry.current?.fingerprint !== fingerprint)
+        retry.current = { fingerprint, key: randomId() };
+      const receipt = await api.submit({
+        checkInId: checkIn.id,
+        questionnaireVersion: state.data.version,
+        answers,
+        idempotencyKey: retry.current.key,
+      });
+      pending.current = false;
+      navigate({ name: 'confirmation', checkIn, receipt });
+      return;
+    } catch (e) {
+      if (e instanceof AppError && e.code === 'auth') expire();
+      else setError(errorMessage(e));
+    }
+    pending.current = false;
+    setBusy(false);
+  }
+
+  return (
+    <>
+      <Screen
+        footer={
+          state.status === 'ready' ? (
+            <div className="se-row-buttons se-row-buttons--weighted">
+              <Button
+                label="Back"
+                variant="secondary"
+                onClick={back}
+                disabled={busy}
+              />
+              <Button
+                label={finalStep ? 'Submit check-in' : 'Continue'}
+                onClick={() => void next()}
+                disabled={!complete}
+                busy={busy}
+              />
+            </div>
+          ) : undefined
+        }
+      >
+        <div className="se-header">
+          <button
+            type="button"
+            className="se-icon-btn"
+            aria-label="Back"
+            onClick={back}
+            disabled={busy}
+          >
+            <Icon name="arrow-left" />
+          </button>
+          <ScreenTitle className="se-header__title">
+            {slotLabel[checkIn.slot]} check-in
+          </ScreenTitle>
+          <span className="se-header__spacer" />
+        </div>
+        <p className="se-visually-hidden" role="status">
+          {status}
+        </p>
+        {state.status !== 'ready' ? (
+          <ResourceState
+            loading={state.status === 'loading'}
+            message={state.status === 'error' ? state.message : undefined}
+            retry={reload}
+          />
+        ) : (
+          <>
+            <div className="se-stack-sm">
+              <p className="se-small">
+                Step {step + 1} of {total}
+              </p>
+              <Progress
+                value={(step + 1) / total}
+                label={`Step ${step + 1} of ${total}`}
+              />
+            </div>
+            {state.data.demo && (
+              <p className="se-small se-muted">
+                Demo questions • for preview only
+              </p>
+            )}
+            {questions.map((q) => (
+              <fieldset key={q.id} className="se-question-group">
+                <legend className="se-question">{q.label}</legend>
+                <div
+                  className={
+                    q.layout === 'grid' ? 'se-choices--grid' : 'se-choices'
+                  }
+                >
+                  {q.options.map((option) => (
+                    <label
+                      key={option}
+                      className={`se-choice${q.layout === 'grid' ? ' se-choice--tile' : ''}`}
+                    >
+                      <input
+                        type="radio"
+                        name={`${checkIn.id}-${q.id}`}
+                        value={option}
+                        checked={answers[q.id] === option}
+                        disabled={busy}
+                        onChange={() => select(q.id, option)}
+                      />
+                      <span>{option}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            ))}
+            {!complete && (
+              <p className="se-small se-muted">
+                Choose an answer for each question to continue.
+              </p>
+            )}
+            {error && <Notice message={error} />}
+          </>
+        )}
+      </Screen>
+      <ConfirmDialog
+        open={confirmLeave}
+        onCancel={() => setConfirmLeave(false)}
+        onConfirm={() => {
+          setConfirmLeave(false);
+          navigate({ name: 'home' });
+        }}
+      />
+    </>
+  );
+}
