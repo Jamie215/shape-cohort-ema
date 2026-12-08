@@ -48,6 +48,52 @@ describe('reading', () => {
     expect(study.day).toBe(3);
   });
 
+  describe('a burst that opens now', () => {
+    const openNow = {
+      ...testConfig,
+      burst: { id: 'b', totalDays: 7, startDaysAgo: 2, opensNow: true },
+      completed: [],
+    };
+    const statusesAt = async (time: string) => {
+      const a = createConfigApi(openNow, { now: clock(time) });
+      const study = await a.getStudy();
+      return { a, study, participant: await a.getParticipant() };
+    };
+
+    test.each([
+      ['in the morning', '2026-10-06T09:00', '08:50'],
+      ['late at night', '2026-10-06T23:30', '23:20'],
+      ['just after midnight', '2026-10-07T00:05', '23:55'],
+      ['on the day clocks go back', '2026-11-01T01:30', '01:20'],
+      ['on the day clocks go forward', '2026-03-08T03:05', '01:55'],
+    ])('has the first check-in open %s', async (_, time, first) => {
+      const { a, study, participant } = await statusesAt(time);
+      expect(study.day).toBe(3);
+      expect(study.checkIns.map((c) => c.status)).toEqual([
+        'available',
+        'upcoming',
+        'upcoming',
+      ]);
+      expect(participant.checkInTimes?.[1]).toBe(first);
+      await expect(a.getQuestionnaire('day3-slot1')).resolves.toBeTruthy();
+    });
+
+    test('keeps its times on reload, and starts again from now on reset', async () => {
+      const storage = memoryStorage();
+      const options = { storage, now: clock('2026-10-06T09:00') };
+      await createConfigApi(openNow, options).submit({
+        ...submission,
+        checkInId: 'day3-slot1',
+      });
+      const later = { storage, now: clock('2026-10-06T10:00') };
+      const reloaded = createConfigApi(openNow, later);
+      expect((await reloaded.getParticipant()).checkInTimes?.[1]).toBe('08:50');
+      reloaded.reset();
+      expect((await reloaded.getParticipant()).checkInTimes?.[1]).toBe('09:50');
+      expect((await reloaded.getStudy()).checkIns[0]!.status).toBe('available');
+    });
+  });
+
   test('rejects an invalid configuration with the reasons', () => {
     expect(() =>
       createConfigApi({ ...testConfig, completed: ['monday'] }),

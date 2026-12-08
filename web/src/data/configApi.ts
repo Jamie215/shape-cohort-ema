@@ -1,10 +1,12 @@
 import {
   checkInTimesRule,
   defaultCheckInTimes,
+  localClockTime,
   validCheckInTimes,
 } from '../domain/checkInTimes';
 import {
   AppError,
+  CheckInTimes,
   Participant,
   Questionnaire,
   Receipt,
@@ -53,6 +55,13 @@ interface State {
   receipts: Record<string, { fingerprint: string; receipt: Receipt }>;
 }
 
+/** Check-in times starting at a moment, then 5 and 10 hours later. */
+function timesFrom(first: Date): CheckInTimes {
+  const later = (hours: number) =>
+    localClockTime(new Date(first.getTime() + hours * 3_600_000));
+  return { 1: localClockTime(first), 2: later(5), 3: later(10) };
+}
+
 export type ConfigApi = EmaApi & {
   /** Forget saved changes and start again from the configuration file. */
   reset(): void;
@@ -79,10 +88,16 @@ export function createConfigApi(
   const latency = config.simulate?.latencyMs ?? 300;
 
   function initial(): State {
-    const times = config.participant.checkInTimes ?? defaultCheckInTimes;
+    // With opensNow, today's first check-in opened 10 minutes ago, so the
+    // calendar date of that opening (not of now) is the current study day.
+    const opened = new Date(now().getTime() - 10 * 60_000);
+    const times = config.burst.opensNow
+      ? timesFrom(opened)
+      : (config.participant.checkInTimes ?? defaultCheckInTimes);
+    const today = localDate(config.burst.opensNow ? opened : now());
     const startDate =
       config.burst.startDate ??
-      addDays(localDate(now()), -(config.burst.startDaysAgo ?? 0));
+      addDays(today, -(config.burst.startDaysAgo ?? 0));
     const plan: BurstPlan = {
       startDate,
       totalDays: config.burst.totalDays,

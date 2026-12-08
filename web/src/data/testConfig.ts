@@ -24,6 +24,14 @@ export interface TestConfig {
      * number means it starts in the future.
      */
     startDaysAgo?: number;
+    /**
+     * Ignore the participant's check-in times and set them from the moment
+     * the configuration is first loaded: the first check-in of the current
+     * day opened 10 minutes ago, the others follow 5 and 10 hours later.
+     * So there is always a check-in to answer, whatever the time of day.
+     * Reset in the demo to start again from the current time.
+     */
+    opensNow?: boolean;
   };
   /** Check-ins already answered, by ID (day<N>-slot<S>, e.g. day1-slot2). */
   completed: string[];
@@ -66,6 +74,8 @@ export const checkTestConfig: Checker = (v, path = 'config') => {
       problems.push(`${path}.burst.startDate must be YYYY-MM-DD`);
     if (hasOffset && !Number.isInteger(burst.startDaysAgo))
       problems.push(`${path}.burst.startDaysAgo must be a whole number`);
+    if (burst.opensNow !== undefined && typeof burst.opensNow !== 'boolean')
+      problems.push(`${path}.burst.opensNow must be true or false`);
   }
   if (
     !Array.isArray(v.completed) ||

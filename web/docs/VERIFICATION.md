@@ -10,8 +10,8 @@ Run in a Linux container with Node.js 24.23.0 and pnpm 11.19.0, from `web/`.
 | `pnpm format:check` (Prettier)              | Passed                                                      |
 | `pnpm lint` (ESLint)                        | Passed, no warnings                                         |
 | `pnpm typecheck` (TypeScript)               | Passed                                                      |
-| `pnpm test` (Vitest)                        | Passed: 8 files, 62 tests                                   |
-| `pnpm validate-config dev-config/*.json`    | Passed: all 8 files match the schema                        |
+| `pnpm test` (Vitest)                        | Passed: 8 files, 69 tests                                   |
+| `pnpm validate-config dev-config/*.json`    | Passed: all 9 files match the schema                        |
 | `pnpm build` (development preview)          | Passed                                                      |
 | `pnpm build:lib` (handover file)            | Passed: `shape-ema.js` 265 KB (85 KB gzipped), CSS 10 KB    |
 | `pnpm test:e2e` (Playwright, Chromium)      | Passed: 6 tests (3 at iPhone 13 size, 3 at Pixel 7 size)    |
