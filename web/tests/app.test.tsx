@@ -97,6 +97,55 @@ describe('Home', () => {
   });
 });
 
+describe('Help', () => {
+  const dayOne: TestConfig = {
+    ...testConfig,
+    burst: { ...testConfig.burst, startDate: '2026-10-06' },
+    completed: [],
+  };
+
+  test('Help is a tab, and Home no longer carries the guide', async () => {
+    const { user } = setup({}, { studyVideoUrl: 'https://example.com/v.mp4' });
+    await screen.findByText('Day 3 of 7');
+    expect(screen.queryByText('New to the study?')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Play study guide video' }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Help' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Help' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Play study guide video' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Help' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await user.click(screen.getByRole('button', { name: 'Home' }));
+    expect(await screen.findByText('Day 3 of 7')).toBeInTheDocument();
+  });
+
+  test('on day 1, before any check-in, Home points to the guide', async () => {
+    const { user } = setup({}, {}, dayOne);
+    expect(await screen.findByText('New to the study?')).toBeInTheDocument();
+    // No video address: the card does not promise a video.
+    expect(screen.queryByText(/video/)).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: 'Open the study guide' }),
+    );
+    expect(
+      await screen.findByRole('heading', { name: 'Help' }),
+    ).toBeInTheDocument();
+  });
+
+  test('the day-1 card goes once the first check-in is done', async () => {
+    setup({}, {}, { ...dayOne, completed: ['day1-slot1'] });
+    expect(await screen.findByText('Day 1 of 7')).toBeInTheDocument();
+    expect(screen.queryByText('New to the study?')).not.toBeInTheDocument();
+  });
+});
+
 describe('questionnaire', () => {
   test('gates each step, keeps answers on Back, saves once and confirms', async () => {
     const { api, user } = setup();

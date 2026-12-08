@@ -80,3 +80,12 @@ test('touch targets are at least 44 px tall', async ({ page }) => {
     );
   expect(small).toEqual([]);
 });
+
+test('day-1 card leads to the Help tab', async ({ page }) => {
+  await page.goto(at('burst-not-started', '2026-10-06T13:30'));
+  await page.getByRole('button', { name: 'Open the study guide' }).click();
+  await expect(page.getByRole('heading', { name: 'Help' })).toBeVisible();
+  // The tab bar stays, so Home is one tap away.
+  await page.getByRole('button', { name: 'Home' }).click();
+  await expect(page.getByText('New to the study?')).toBeVisible();
+});

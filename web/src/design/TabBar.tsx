@@ -1,8 +1,8 @@
 import { Icon } from './Icon';
 
-export type Tab = 'home' | 'profile';
+export type Tab = 'home' | 'guide' | 'profile';
 
-/** Home and Profile tabs, kept at the bottom where thumbs reach on phones. */
+/** Home, Help and Profile tabs, kept at the bottom where thumbs reach on phones. */
 export function TabBar({
   current,
   onSelect,
@@ -12,6 +12,7 @@ export function TabBar({
 }) {
   const tabs = [
     { id: 'home', label: 'Home', icon: 'home' },
+    { id: 'guide', label: 'Help', icon: 'help-circle' },
     { id: 'profile', label: 'Profile', icon: 'user' },
   ] as const;
   return (

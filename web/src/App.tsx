@@ -45,13 +45,18 @@ function Stages() {
       );
     case 'confirmation':
       return <ConfirmationScreen checkIn={stage.checkIn} />;
-    case 'guide':
-      return <GuideScreen />;
     case 'home':
+    case 'guide':
     case 'profile':
       return (
         <>
-          {stage.name === 'home' ? <HomeScreen /> : <ProfileScreen />}
+          {stage.name === 'home' ? (
+            <HomeScreen />
+          ) : stage.name === 'guide' ? (
+            <GuideScreen />
+          ) : (
+            <ProfileScreen />
+          )}
           <TabBar
             current={stage.name}
             onSelect={(tab) => navigate({ name: tab })}
