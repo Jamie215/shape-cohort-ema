@@ -1,0 +1,12 @@
+{
+  "description": "The study cannot be loaded, to check the error and Try again screen.",
+  "participant": {
+    "id": "test-alex",
+    "firstName": "Alex",
+    "email": "alex@example.com",
+    "reminders": true
+  },
+  "burst": { "id": "test-burst-load-error", "totalDays": 7, "startDaysAgo": 2 },
+  "completed": [],
+  "simulate": { "loadError": true }
+}

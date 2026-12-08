@@ -1,0 +1,26 @@
+{
+  "description": "Burst ended yesterday, with some check-ins missed.",
+  "participant": {
+    "id": "test-riley",
+    "firstName": "Riley",
+    "email": "riley@example.com",
+    "reminders": true
+  },
+  "burst": { "id": "test-burst-finished", "totalDays": 7, "startDaysAgo": 8 },
+  "completed": [
+    "day1-slot1",
+    "day1-slot2",
+    "day1-slot3",
+    "day2-slot1",
+    "day2-slot2",
+    "day3-slot2",
+    "day3-slot3",
+    "day4-slot1",
+    "day5-slot1",
+    "day5-slot2",
+    "day5-slot3",
+    "day6-slot2",
+    "day7-slot1",
+    "day7-slot3"
+  ]
+}

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Stand-in host page</title>
+    <!-- The handover build, loaded exactly as a host portal would. -->
+    <link rel="stylesheet" href="../dist-lib/shape-ema.css" />
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+      }
+      .portal-header {
+        padding: 16px;
+        background: #e8e8e8;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="portal-header"><h1>Portal</h1></header>
+    <main id="ema"></main>
+    <script type="module">
+      import { mountShapeEma, createConfigApi } from '../dist-lib/shape-ema.js';
+      const params = new URLSearchParams(location.search);
+      const config = await (
+        await fetch(
+          `../dev-config/${params.get('config') ?? 'test-account'}.json`,
+        )
+      ).json();
+      config.simulate = { ...config.simulate, latencyMs: 50 };
+      const now = params.get('now');
+      window.unmount = mountShapeEma(document.getElementById('ema'), {
+        api: createConfigApi(config, now ? { now: () => new Date(now) } : {}),
+      });
+    </script>
+  </body>
+</html>

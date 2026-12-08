@@ -1,95 +1,88 @@
 # SHAPE Cohort EMA
 
-A mobile app for the SHAPE Cohort, a community-governed study of
+A mobile-first web app for the SHAPE Cohort, a community-governed study of
 2S/LGBTQIA+ adults living with arthritis in Canada. During 7-day "burst"
 periods, participants answer three short check-ins a day about their
-symptoms and daily experiences. Answers are stored in Empower, the study's
-existing data platform.
+symptoms and daily experiences. The app runs **inside EmPOWER's portal**:
+participants sign in to EmPOWER as usual, and their answers are stored by
+EmPOWER, the study's existing data platform.
 
 EMA stands for _ecological momentary assessment_: short questionnaires
 answered several times a day, in normal life, so answers reflect the moment
 rather than memory.
 
-> **Status:** early development. The app runs on demo data only. Sign-in,
-> saving answers to Empower, reminders and offline mode are not built yet.
+> **Status:** early development. The app runs on fictional test data. It is
+> not yet connected to EmPOWER: their developer links sign-in, data storage
+> and reminders when it is handed over (see
+> [the integration guide](web/docs/INTEGRATION.md)).
 
 ## What is in this repository
 
-| Folder               | What it holds                                                                                   |
-| -------------------- | ----------------------------------------------------------------------------------------------- |
-| [`mobile/`](mobile/) | The iPhone and Android app (React Native, Expo, TypeScript). Started from the MSK-IF prototype. |
-| `.github/`           | Automatic checks that run on every pull request, and the pull request template.                 |
+| Folder         | What it holds                                                                          |
+| -------------- | -------------------------------------------------------------------------------------- |
+| [`web/`](web/) | The app (React, TypeScript), its tests, test configurations and the integration guide. |
+| `.github/`     | Automatic checks that run on every push, and the pull request template.                |
 
+## How the handover works
+
+We follow the same approach as the 3D body map: we hand EmPOWER's developer
+the code, and they connect it to their platform. Two things differ:
+
+- **Data goes both ways.** The body map only sends one finished answer. This
+  app also _reads_ from EmPOWER: who the participant is, their burst
+  schedule, which check-ins are done, and their preferred times.
+- **One seam, passed in at start-up.** EmPOWER writes one small object (an
+  _adapter_) that answers the app's six requests, such as "get the study"
+  and "save these answers", using their own API and sign-in. They pass it to
+  `mountShapeEma`. They never edit or rebuild our code to do this.
+
+Until then, we develop against **test configurations**: JSON files in
+[`web/dev-config/`](web/dev-config/) that describe a fictional participant.
+A stand-in adapter reads and writes them, so the whole app works end to end.
+We assume our data format will mostly fit EmPOWER's; `pnpm validate-config`
+checks any sample file of theirs against it and lists every difference.
 
 ## Tech stack
 
-The app is built with **React Native**, **Expo** and **TypeScript**, the
-same stack as the MSK-IF prototype.
-
-- **React Native** lets one codebase run as a real installed app on both
-  iPhone and Android.
-- **Expo** is a toolkit around React Native. It provides ready-made phone
-  features (notifications, secure storage, video) and builds and signs the
-  apps, so we write no iOS- or Android-specific code.
-- **TypeScript** is JavaScript with type checking, which catches many
-  mistakes before the app runs.
+| Purpose       | Tool                                                            |
+| ------------- | --------------------------------------------------------------- |
+| Screens       | React 19 and TypeScript (JavaScript with type checking)         |
+| Build         | Vite: a demo site, and one self-contained file for the handover |
+| Tests         | Vitest with Testing Library; Playwright at phone screen sizes   |
+| Code quality  | ESLint and Prettier, run in CI                                  |
+| Tool versions | Node.js 24, pnpm 11.19                                          |
 
 ### Why this stack
 
-The app must run on iPhone and Android, remind people even when offline,
-keep answers encrypted on the phone until they upload, and work with screen
-readers. It is built by one developer working part time, so a rewrite or a
-second codebase would cost hours the plan does not have.
+The app was first built for iPhone and Android with React Native and Expo.
+It now has to run inside EmPOWER's website, mostly on phones. We compared:
 
-| Option                                    | Verdict  | Main reason                                                                                                                                     |
-| ----------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| React Native + Expo + TypeScript          | Chosen   | The prototype's screens, data layer and tests already exist, and Expo has modules for every requirement.                                        |
-| Installable website (progressive web app) | Rejected | On iPhone, reminders only work after adding the site to the home screen, scheduled reminders need a server, and Safari can delete offline data. |
-| Flutter                                   | Rejected | A full rewrite in a new language (Dart), losing the prototype.                                                                                  |
-| Separate Swift and Kotlin apps            | Rejected | Two codebases for one part-time developer.                                                                                                      |
-| Wrapping SPINA's web app (Capacitor)      | Rejected | SPINA is a different app, and the prototype would be thrown away.                                                                               |
-
-### In use now
-
-| Purpose          | Tool                                                              |
-| ---------------- | ----------------------------------------------------------------- |
-| App framework    | React Native 0.86, React 19.2, Expo SDK 57                        |
-| Screens and tabs | React Navigation 7                                                |
-| Sign-in token    | `expo-secure-store` (iPhone Keychain, Android Keystore)           |
-| Video guide      | `expo-video`                                                      |
-| Time picker      | `@react-native-community/datetimepicker` (the phone's own picker) |
-| Tests            | Jest with `jest-expo` and React Native Testing Library            |
-| Code quality     | ESLint and Prettier, run in CI                                    |
-| Tooling versions | Node.js 24, pnpm 11.19                                            |
-
-### Planned additions
-
-Each library is added with the feature that uses it, not before. Unused
-libraries still need updating and testing.
-
-| Feature                   | Library                                                 | Why                                                                                                  |
-| ------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Reminders                 | `expo-notifications` (local notifications)              | The phone schedules reminders itself, so they arrive offline and need no push server outside Canada. |
-| Offline answers           | `expo-sqlite` with encryption (SQLCipher)               | Answers wait encrypted on the phone and are deleted once Empower confirms the upload.                |
-| Check-in schedule         | `luxon` (date and time library)                         | Handles time zones, daylight saving and overnight schedules explicitly.                              |
-| Questionnaire content     | `zod` (data validation)                                 | Checks the questionnaire sent by Empower, so wording can change without a new app release.           |
-| API contract with Empower | OpenAPI file, types generated with `openapi-typescript` | One precise description of the requests that both teams work from.                                   |
-| End-to-end tests          | Maestro                                                 | Taps through the real app on a simulator; simpler for one developer than the alternative, Detox.     |
-| Builds and pilot release  | EAS Build, TestFlight, Google Play internal testing     | Signed builds in the cloud; pilot users install without a public store listing.                      |
-
-Add libraries with `pnpm exec expo install <package>` so the version
-matches the Expo SDK.
+| Option                                | Verdict  | Main reason                                                                                                                                                |
+| ------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| React + TypeScript web app            | Chosen   | Keeps the tested schedule rules, data checks and screen logic. Real web pages work better with screen readers and phone browsers. Works in any portal.    |
+| Keep Expo, publish its web version    | Rejected | EmPOWER could not copy it into their site without Expo's tools. It is larger and harder for their developer to read.                                      |
+| Plain JavaScript, no build (body map) | Rejected | Would mean rewriting everything and losing type checking and tests.                                                                                        |
 
 ### Deliberately left out
 
-- **Our own server.** Empower owns the backend and database.
-- **Server push notifications, analytics and crash reporting.** Most of
-  these services send data outside Canada. Revisit only after Western's
-  privacy review.
-- **Over-the-air updates.** Changing the app mid-study may need research
-  ethics board (REB) approval. Decide with the research team first.
-- **A web version for participants.** The web preview is for design review
-  only.
+- **Our own server and our own sign-in.** EmPOWER owns both.
+- **Analytics and crash reporting.** Most such services send data outside
+  Canada. Revisit only after Western's privacy review.
+
+## Reminders
+
+Reminders are planned as **web push**: notifications sent by EmPOWER's
+server to the participant's browser. The browser side is ready in the app.
+Three things to know:
+
+1. On **iPhone**, web push only works after the participant adds EmPOWER's
+   site to their Home Screen and opens it from there.
+2. Push messages pass through Apple's, Google's or Mozilla's push services,
+   which may be outside Canada. The message text is fixed and neutral
+   ("You have a new check-in."), but this **needs the privacy review** before
+   it is switched on.
+3. EmPOWER has to send the pushes at each participant's times. A backup such
+   as email or text message is worth discussing with them.
 
 ## Running the app on your computer
 
@@ -100,7 +93,7 @@ npm install -g pnpm@11.19.0
 ```
 
 ```bash
-cd mobile
+cd web
 ```
 
 ```bash
@@ -108,31 +101,33 @@ pnpm install --frozen-lockfile
 ```
 
 ```bash
-pnpm web
+pnpm dev
 ```
 
-`pnpm web` opens a browser preview. To try it on a phone, run `pnpm start`
-and scan the QR code with Expo Go. Demo sign-in: `alex@example.com` /
-`password1`. More detail, including native builds, is in
-[`mobile/README.md`](mobile/README.md).
+`pnpm dev` prints a local address. Open it in a browser and use your
+browser's phone view, or open it on a phone on the same Wi-Fi. The bar at
+the top switches between test configurations (for example an overnight
+schedule, or a finished burst) and resets the test data.
 
 ## Checks
 
-Run these from `mobile/` before opening a pull request. GitHub runs the same
+Run these from `web/` before opening a pull request. GitHub runs the same
 checks automatically.
 
 ```bash
 pnpm format:check && pnpm lint && pnpm typecheck && pnpm test
 ```
 
-GitHub also runs **Expo SDK compatibility (advisory)**, which checks that
-the app's packages match the latest patch versions for its Expo SDK. It
-turns red whenever Expo publishes a new patch, even if your change is
-unrelated, so it does not block merging. When it fails, update the
-packages it names in a separate pull request.
+```bash
+pnpm test:e2e
+```
+
+`test:e2e` builds the handover file and clicks through it at iPhone and
+Android screen sizes in a real browser (Chromium).
 
 ## Privacy
 
 This study involves health information and information about sexual
 orientation and gender identity. Never put real participant data in this
-repository, in test files, or in screenshots. Use fictional data only.
+repository, in test files, test configurations or screenshots. Use fictional
+data only.

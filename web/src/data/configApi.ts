@@ -1,0 +1,243 @@
+import {
+  checkInTimesRule,
+  defaultCheckInTimes,
+  validCheckInTimes,
+} from '../domain/checkInTimes';
+import {
+  AppError,
+  Participant,
+  Questionnaire,
+  Receipt,
+} from '../domain/models';
+import { StudyProtocol, provisionalProtocol } from '../domain/protocol';
+import {
+  BurstPlan,
+  addDays,
+  currentDay,
+  fixOpenedCheckIns,
+  localDate,
+  scheduleBurst,
+  scheduleDay,
+  statusAt,
+  toCheckIn,
+} from '../domain/schedule';
+import { validateSubmission } from '../domain/validation';
+import { EmaApi } from './contracts';
+import { checkTestConfig, TestConfig } from './testConfig';
+import demoQuestionnaireJson from '../../dev-config/demo-questionnaire.json';
+
+export const demoQuestionnaire = demoQuestionnaireJson as Questionnaire;
+
+/** Where the adapter keeps its state between page loads, if anywhere. */
+export type StateStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+export interface ConfigApiOptions {
+  /** The clock. Tests pass a fixed time; the demo uses the real one. */
+  now?: () => Date;
+  /**
+   * Keeps answers and preference changes across reloads. The demo passes
+   * sessionStorage (cleared when the tab closes; fictional data only).
+   */
+  storage?: StateStorage;
+  /** Storage key; one per configuration so they do not mix. */
+  storageKey?: string;
+  protocol?: StudyProtocol;
+}
+
+interface State {
+  participant: Participant;
+  plan: BurstPlan;
+  /** Check-in ID → when it was completed. */
+  completed: Record<string, string>;
+  /** Idempotency key → the submission it was used for and its receipt. */
+  receipts: Record<string, { fingerprint: string; receipt: Receipt }>;
+}
+
+export type ConfigApi = EmaApi & {
+  /** Forget saved changes and start again from the configuration file. */
+  reset(): void;
+};
+
+/**
+ * An EmaApi served from a test configuration (see testConfig.ts). It reads
+ * and writes like the real backend will: answers mark check-ins completed,
+ * changed times move check-ins that are not yet open, and statuses follow
+ * the clock. It stands in for EmPOWER during development and tests only.
+ */
+export function createConfigApi(
+  config: TestConfig,
+  options: ConfigApiOptions = {},
+): ConfigApi {
+  const problems = checkTestConfig(config);
+  if (problems.length)
+    throw new Error(`Invalid test configuration:\n- ${problems.join('\n- ')}`);
+  const now = options.now ?? (() => new Date());
+  const protocol = options.protocol ?? provisionalProtocol;
+  const storage = options.storage;
+  const key = options.storageKey ?? `shape-ema.test.${config.burst.id}`;
+  const questionnaire = config.questionnaire ?? demoQuestionnaire;
+  const latency = config.simulate?.latencyMs ?? 300;
+
+  function initial(): State {
+    const times = config.participant.checkInTimes ?? defaultCheckInTimes;
+    const startDate =
+      config.burst.startDate ??
+      addDays(localDate(now()), -(config.burst.startDaysAgo ?? 0));
+    const plan: BurstPlan = {
+      startDate,
+      totalDays: config.burst.totalDays,
+      times: { ...times },
+    };
+    // Completed check-ins keep the time they were scheduled for.
+    const fixed: Record<string, string> = {};
+    const completed: Record<string, string> = {};
+    for (const c of scheduleBurst(plan, protocol))
+      if (config.completed.includes(c.id)) {
+        fixed[c.id] = c.opensAt.toISOString();
+        completed[c.id] = c.opensAt.toISOString();
+      }
+    return {
+      participant: { ...config.participant, checkInTimes: { ...times } },
+      plan: { ...plan, fixed },
+      completed,
+      receipts: {},
+    };
+  }
+
+  function load(): State {
+    try {
+      const saved = storage?.getItem(key);
+      if (saved) return JSON.parse(saved) as State;
+    } catch {
+      /* Unreadable saved state: start again from the file. */
+    }
+    return initial();
+  }
+  let state = load();
+  function save() {
+    try {
+      storage?.setItem(key, JSON.stringify(state));
+    } catch {
+      /* Storage full or blocked: keep working in memory. */
+    }
+  }
+
+  const wait = () =>
+    new Promise<void>((resolve) => setTimeout(resolve, latency));
+  const completedSet = () => new Set(Object.keys(state.completed));
+  const participant = () => structuredClone(state.participant);
+  function findCheckIn(id: string) {
+    return scheduleBurst(state.plan, protocol).find((c) => c.id === id);
+  }
+
+  return {
+    reset() {
+      storage?.removeItem(key);
+      state = initial();
+    },
+    async getParticipant() {
+      await wait();
+      return participant();
+    },
+    async getStudy() {
+      await wait();
+      if (config.simulate?.loadError)
+        throw new AppError(
+          'network',
+          'Study data could not be loaded. Please try again.',
+        );
+      const at = now();
+      const day = currentDay(state.plan, at, protocol);
+      const done = completedSet();
+      return {
+        id: config.burst.id,
+        day,
+        totalDays: state.plan.totalDays,
+        completedInBurst: done.size,
+        checkIns: scheduleDay(state.plan, day, protocol).map((c) =>
+          toCheckIn(c, at, done),
+        ),
+      };
+    },
+    async getQuestionnaire(checkInId) {
+      await wait();
+      const checkIn = findCheckIn(checkInId);
+      if (!checkIn || statusAt(checkIn, now(), completedSet()) !== 'available')
+        throw new AppError('conflict', 'This check-in is not available.');
+      return structuredClone(questionnaire);
+    },
+    async submit(submission) {
+      await wait();
+      validateSubmission(questionnaire, submission.answers);
+      if (submission.questionnaireVersion !== questionnaire.version)
+        throw new AppError(
+          'conflict',
+          'The questionnaire changed. Please start again.',
+        );
+      const fingerprint = JSON.stringify(submission);
+      const existing = state.receipts[submission.idempotencyKey];
+      if (existing) {
+        if (existing.fingerprint !== fingerprint)
+          throw new AppError(
+            'conflict',
+            'This submission key has already been used.',
+          );
+        return { ...existing.receipt };
+      }
+      const checkIn = findCheckIn(submission.checkInId);
+      if (!checkIn || statusAt(checkIn, now(), completedSet()) !== 'available')
+        throw new AppError('conflict', 'This check-in is no longer available.');
+      if (config.simulate?.submitError)
+        throw new AppError(
+          'network',
+          'Your check-in could not be saved. Your answers are still here. Please try again.',
+        );
+      const receipt: Receipt = {
+        id: `receipt-${submission.idempotencyKey}`,
+        completedAt: now().toISOString(),
+      };
+      state = {
+        ...state,
+        plan: {
+          ...state.plan,
+          fixed: {
+            ...state.plan.fixed,
+            [checkIn.id]: checkIn.opensAt.toISOString(),
+          },
+        },
+        completed: { ...state.completed, [checkIn.id]: receipt.completedAt },
+        receipts: {
+          ...state.receipts,
+          [submission.idempotencyKey]: { fingerprint, receipt },
+        },
+      };
+      save();
+      return { ...receipt };
+    },
+    async setCheckInTimes(times) {
+      await wait();
+      if (!validCheckInTimes(times, protocol))
+        throw new AppError('validation', checkInTimesRule(protocol));
+      state = {
+        ...state,
+        plan: {
+          ...state.plan,
+          times: { ...times },
+          fixed: fixOpenedCheckIns(state.plan, now(), completedSet(), protocol),
+        },
+        participant: { ...state.participant, checkInTimes: { ...times } },
+      };
+      save();
+      return participant();
+    },
+    async setReminders(enabled) {
+      await wait();
+      state = {
+        ...state,
+        participant: { ...state.participant, reminders: enabled },
+      };
+      save();
+      return participant();
+    },
+  };
+}

@@ -1,0 +1,21 @@
+/* Styles for the stand-in host page only, not part of the handover build. */
+body {
+  margin: 0;
+  background: #fff;
+  font-family: Inter, system-ui, sans-serif;
+}
+.demo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 16px;
+  background: #222;
+  color: #fff;
+  font-size: 13px;
+}
+.demo-bar select,
+.demo-bar button {
+  font: inherit;
+  margin-inline-start: 4px;
+}

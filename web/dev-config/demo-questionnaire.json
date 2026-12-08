@@ -1,0 +1,62 @@
+{
+  "version": "demo-v1",
+  "demo": true,
+  "steps": [
+    [
+      {
+        "id": "pain",
+        "label": "How is your pain right now?",
+        "options": ["No pain", "Mild pain", "Moderate pain", "Severe pain"],
+        "layout": "radio"
+      },
+      {
+        "id": "location",
+        "label": "Where do you feel it most?",
+        "options": ["Hands", "Wrists", "Knees", "Hips", "Other", "No pain"],
+        "layout": "grid"
+      }
+    ],
+    [
+      {
+        "id": "energy",
+        "label": "How is your energy right now?",
+        "options": ["Very low", "Low", "Good", "Very good"],
+        "layout": "radio"
+      },
+      {
+        "id": "activity",
+        "label": "What have you been doing?",
+        "options": [
+          "Resting",
+          "Working",
+          "Walking",
+          "Exercise",
+          "Housework",
+          "Other"
+        ],
+        "layout": "grid"
+      }
+    ],
+    [
+      {
+        "id": "mood",
+        "label": "How are you feeling right now?",
+        "options": ["Very low", "Low", "Good", "Very good"],
+        "layout": "radio"
+      },
+      {
+        "id": "impact",
+        "label": "How much are symptoms affecting your day?",
+        "options": [
+          "Not at all",
+          "A little",
+          "Somewhat",
+          "Quite a bit",
+          "A lot",
+          "Unsure"
+        ],
+        "layout": "grid"
+      }
+    ]
+  ]
+}
