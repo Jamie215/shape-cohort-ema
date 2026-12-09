@@ -73,10 +73,7 @@ export function HomeScreen() {
                 {state.data.completedInBurst} of {checkInsInBurst(state.data)}{' '}
                 check-ins this burst
               </p>
-              <p className="se-small">
-                {state.data.checkIns.length} check-ins today
-                {demo ? ' • Test data' : ''}
-              </p>
+              {demo && <p className="se-small">Test data</p>}
             </div>
           </Card>
           {isNewToBurst(state.data) && (
