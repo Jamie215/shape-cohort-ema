@@ -57,7 +57,8 @@ test('complete a check-in, then change check-in times', async ({ page }) => {
     page.getByText('Check-in time preferences saved.'),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Home' }).click();
-  await expect(page.getByText('9:00 PM')).toBeVisible();
+  await expect(page.getByText('9:00 PM', { exact: true })).toBeVisible();
+  await expect(page.getByText('Next: third check-in at 9:00 PM')).toBeVisible();
 });
 
 test('overnight schedule shows the next calendar day', async ({ page }) => {

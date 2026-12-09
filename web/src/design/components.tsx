@@ -106,26 +106,36 @@ export function CheckInDonut({ checkIns }: { checkIns: CheckIn[] }) {
   );
 }
 
-/** One segment per study day: past days filled, today marked, future empty. */
+/**
+ * One segment per study day: past days filled, today marked, future empty.
+ * Before the burst starts, every day is empty and none is marked.
+ */
 export function DayTrack({
   day,
   totalDays,
+  started = true,
 }: {
   day: number;
   totalDays: number;
+  started?: boolean;
 }) {
+  const current = started ? day : 0;
   return (
     <div
       className="se-daytrack"
       role="progressbar"
-      aria-label={`Study day ${day} of ${totalDays}`}
-      aria-valuemin={1}
+      aria-label={
+        started
+          ? `Study day ${day} of ${totalDays}`
+          : `Burst not started, ${totalDays} days`
+      }
+      aria-valuemin={0}
       aria-valuemax={totalDays}
-      aria-valuenow={day}
+      aria-valuenow={current}
     >
       {Array.from({ length: totalDays }, (_, i) => {
         const n = i + 1;
-        const when = n < day ? 'past' : n === day ? 'today' : 'future';
+        const when = n < current ? 'past' : n === current ? 'today' : 'future';
         return (
           <span
             key={n}

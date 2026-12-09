@@ -96,6 +96,7 @@ describe('Home', () => {
       id: `c${slot}`,
       slot,
       scheduledAt: `2026-10-08T0${slot + 7}:00:00-04:00`,
+      closesAt: `2026-10-08T0${slot + 7}:55:00-04:00`,
       status,
     });
     const getStudy = vi.fn().mockResolvedValue({
@@ -143,6 +144,89 @@ describe('Home', () => {
     expect(
       screen.queryByRole('img', { name: /^Today:/ }),
     ).not.toBeInTheDocument();
+  });
+
+  describe('next step', () => {
+    // Fixed times 8:00 AM, 1:00 PM and 8:00 PM, as in the test account.
+    const times = { 1: '08:00', 2: '13:00', 3: '20:00' } as const;
+    const closes = { 1: '12:55', 2: '19:55', 3: '22:00' } as const;
+    const study = (day: number, statuses: CheckInStatus[]) => ({
+      id: 's',
+      day,
+      totalDays: 7,
+      completedInBurst: statuses.filter((x) => x === 'completed').length,
+      checkIns: statuses.map((status, i) => {
+        const slot = (i + 1) as 1 | 2 | 3;
+        return {
+          id: `c${slot}`,
+          slot,
+          scheduledAt: `2026-10-06T${times[slot]}:00-04:00`,
+          closesAt: `2026-10-06T${closes[slot]}:00-04:00`,
+          status,
+        };
+      }),
+    });
+    const show = (day: number, statuses: CheckInStatus[]) =>
+      setup({ getStudy: vi.fn().mockResolvedValue(study(day, statuses)) });
+
+    test('an open check-in says when it closes', async () => {
+      setup();
+      expect(
+        await screen.findByText('Second check-in is open until 7:55 PM'),
+      ).toBeInTheDocument();
+    });
+
+    test('between check-ins, names the next one', async () => {
+      show(3, ['completed', 'missed', 'upcoming']);
+      expect(
+        await screen.findByText('Next: third check-in at 8:00 PM'),
+      ).toBeInTheDocument();
+    });
+
+    test('after the last check-in of a day', async () => {
+      show(3, ['completed', 'missed', 'completed']);
+      expect(
+        await screen.findByText('No more check-ins today'),
+      ).toBeInTheDocument();
+    });
+
+    test('on the last day, only the finished message', async () => {
+      show(7, ['completed', 'missed', 'completed']);
+      expect(
+        await screen.findByText(/You have finished this burst/),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText('No more check-ins today'),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  test('before the burst starts, the card says when it starts', async () => {
+    setup(
+      {},
+      {},
+      {
+        ...testConfig,
+        burst: { ...testConfig.burst, startDate: '2026-10-08' },
+        completed: [],
+      },
+    );
+    expect(
+      await screen.findByText('Starts Thursday, October 8'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('First check-in at 8:00 AM')).toBeInTheDocument();
+    expect(screen.queryByText(/Day 1 of 7/)).not.toBeInTheDocument();
+    // No "today" circle, no day marked, and no second notice saying the same.
+    expect(
+      screen.queryByRole('img', { name: /^Today:/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('progressbar', { name: 'Burst not started, 7 days' }),
+    ).toHaveAttribute('aria-valuenow', '0');
+    expect(screen.queryByText(/Your burst starts on/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/check-ins this burst/)).not.toBeInTheDocument();
+    // The day-1 guide card still shows.
+    expect(screen.getByText('New to the study?')).toBeInTheDocument();
   });
 
   test('an ended session tells the host once', async () => {

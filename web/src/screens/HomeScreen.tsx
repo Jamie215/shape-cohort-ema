@@ -11,6 +11,7 @@ import {
   ScreenTitle,
 } from '../design/components';
 import { CheckInRow } from '../design/CheckInRow';
+import { burstNotStarted, burstStartLabel, nextStep } from '../design/format';
 import { Study, checkInsInBurst } from '../domain/models';
 
 /**
@@ -22,20 +23,7 @@ function isNewToBurst(study: Study): boolean {
 }
 
 function burstMessage(study: Study): string | undefined {
-  const { checkIns, day, totalDays, completedInBurst } = study;
-  if (
-    day === 1 &&
-    completedInBurst === 0 &&
-    checkIns.length > 0 &&
-    checkIns.every((c) => c.status === 'upcoming')
-  ) {
-    const first = new Date(checkIns[0]!.scheduledAt);
-    return `Your burst starts on ${first.toLocaleDateString('en-CA', {
-      weekday: 'long',
-      month: 'long',
-      day: 'numeric',
-    })}.`;
-  }
+  const { checkIns, day, totalDays } = study;
   if (
     day === totalDays &&
     checkIns.every((c) => c.status === 'completed' || c.status === 'missed')
@@ -49,6 +37,7 @@ export function HomeScreen() {
   const { navigate } = useRouter();
   const load = useCallback(() => api.getStudy(), [api]);
   const { state, reload } = useResource(load);
+  const started = state.status === 'ready' && !burstNotStarted(state.data);
   return (
     <Screen>
       <ScreenTitle>Hello, {participant.firstName}</ScreenTitle>
@@ -61,18 +50,29 @@ export function HomeScreen() {
       ) : (
         <>
           <Card className="se-study-card">
-            {state.data.checkIns.length > 0 && (
+            {started && state.data.checkIns.length > 0 && (
               <CheckInDonut checkIns={state.data.checkIns} />
             )}
             <div className="se-grow se-stack-xs">
               <p className="se-question">
-                Day {state.data.day} of {state.data.totalDays}
+                {started
+                  ? `Day ${state.data.day} of ${state.data.totalDays}`
+                  : `Starts ${burstStartLabel(state.data)}`}
               </p>
-              <DayTrack day={state.data.day} totalDays={state.data.totalDays} />
-              <p className="se-small se-muted">
-                {state.data.completedInBurst} of {checkInsInBurst(state.data)}{' '}
-                check-ins this burst
-              </p>
+              <DayTrack
+                day={state.data.day}
+                totalDays={state.data.totalDays}
+                started={started}
+              />
+              {started && (
+                <p className="se-small se-muted">
+                  {state.data.completedInBurst} of {checkInsInBurst(state.data)}{' '}
+                  check-ins this burst
+                </p>
+              )}
+              {nextStep(state.data) && (
+                <p className="se-small se-next-step">{nextStep(state.data)}</p>
+              )}
               {demo && <p className="se-small">Test data</p>}
             </div>
           </Card>

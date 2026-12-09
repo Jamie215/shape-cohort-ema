@@ -403,6 +403,11 @@
   color: var(--se-muted);
 }
 
+/* The next thing to do, under the burst progress */
+.se-next-step {
+  font-weight: 600;
+}
+
 /* Burst days: one segment per day; the gaps are the ticks */
 .se-daytrack {
   display: flex;
