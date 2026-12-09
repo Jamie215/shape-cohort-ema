@@ -17,18 +17,21 @@
         "id": "day3-slot1",
         "slot": 1,
         "scheduledAt": "2026-10-06T08:00:00-04:00",
+        "closesAt": "2026-10-06T12:55:00-04:00",
         "status": "completed"
       },
       {
         "id": "day3-slot2",
         "slot": 2,
         "scheduledAt": "2026-10-06T13:00:00-04:00",
+        "closesAt": "2026-10-06T19:55:00-04:00",
         "status": "available"
       },
       {
         "id": "day3-slot3",
         "slot": 3,
         "scheduledAt": "2026-10-06T20:00:00-04:00",
+        "closesAt": "2026-10-06T22:00:00-04:00",
         "status": "upcoming"
       }
     ]

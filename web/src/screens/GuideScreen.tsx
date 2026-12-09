@@ -20,7 +20,8 @@ export function GuideScreen() {
       <p>
         Complete your first, second, and third check-ins at times that fit your
         routine over seven days. Available check-ins show a Start button on
-        Home. Each check-in stays open for two hours.
+        Home. Each check-in stays open until 5 minutes before the next one, and
+        the third stays open for two hours.
       </p>
       <h3 className="se-subtitle">Complete your check-in</h3>
       <p>
@@ -30,9 +31,10 @@ export function GuideScreen() {
       </p>
       <h3 className="se-subtitle">Track your progress</h3>
       <p>
-        Home shows which day of the study you are on and how many check-ins you
-        have completed. Your Profile has your reminder and check-in time
-        settings.
+        On Home, the circle shows today’s three check-ins: a green part for each
+        one you completed and a grey part for each one you missed. The bar below
+        the day shows which of the seven days you are on. Your Profile has your
+        reminder and check-in time settings.
       </p>
     </Screen>
   );

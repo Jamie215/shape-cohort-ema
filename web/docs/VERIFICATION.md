@@ -28,8 +28,10 @@ check still ran.
   days, a check-in exactly at midnight, the spring daylight-saving change
   (02:30 does not exist and moves to 03:30, still a real 2 hours after the
   previous check-in), the autumn change (local times kept; the repeated
-  01:30 uses its first occurrence), the 2-hour window edges, which day is
-  shown, and changed times only moving check-ins not yet open.
+  01:30 uses its first occurrence), window edges (closing 5 minutes before
+  the next check-in, 2 hours for the third, real time across a
+  daylight-saving change), which day is shown, and changed times only moving
+  check-ins not yet open while open ones keep their closing time.
 - **Test-config adapter, both directions**: answers mark check-ins completed
   and count towards the burst; retries with the same key return the same
   receipt; reused keys, closed check-ins, incomplete answers and old

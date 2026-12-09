@@ -360,6 +360,76 @@
   background: var(--se-primary);
 }
 
+/* Today's check-ins: a ring with one segment per check-in */
+.se-donut {
+  position: relative;
+  flex: none;
+  width: 72px;
+  height: 72px;
+}
+.se-donut svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.se-donut__seg {
+  fill: none;
+  stroke: var(--se-tint);
+  stroke-width: 8;
+}
+.se-donut__seg--completed {
+  stroke: var(--se-success);
+}
+.se-donut__seg--missed {
+  stroke: var(--se-muted);
+}
+.se-donut__seg--available {
+  stroke: var(--se-secondary);
+}
+.se-donut__label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.1;
+}
+.se-donut__count {
+  font-weight: 600;
+}
+.se-donut__caption {
+  font-size: 12px;
+  color: var(--se-muted);
+}
+
+/* The next thing to do, under the burst progress */
+.se-next-step {
+  font-weight: 600;
+}
+
+/* Burst days: one segment per day; the gaps are the ticks */
+.se-daytrack {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 16px;
+}
+.se-daytrack__seg {
+  flex: 1;
+  height: 8px;
+  border-radius: 24px;
+  background: var(--se-tint);
+}
+.se-daytrack__seg--past {
+  background: var(--se-primary);
+}
+/* Today stands taller than the other days: "you are here". */
+.se-daytrack__seg--today {
+  height: 16px;
+  background: var(--se-primary);
+}
+
 /* Check-in rows */
 .se-row {
   display: flex;

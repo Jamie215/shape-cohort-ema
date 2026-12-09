@@ -19,6 +19,7 @@ const study = {
       id: 'day1-slot1',
       slot: 1,
       scheduledAt: '2026-10-06T08:00:00-04:00',
+      closesAt: '2026-10-06T12:55:00-04:00',
       status: 'missed',
     },
   ],

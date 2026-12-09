@@ -23,6 +23,12 @@ export interface BurstPlan {
    * time (protocol.scheduleChangesApply = 'to-check-ins-not-yet-open').
    */
   fixed?: Record<string, string>;
+  /**
+   * Closing times that no longer follow the rule, keyed by check-in ID, as
+   * ISO timestamps. A check-in that has opened keeps its closing time even
+   * if the next check-in's time changes.
+   */
+  fixedCloses?: Record<string, string>;
 }
 
 export interface ScheduledCheckIn {
@@ -78,7 +84,7 @@ export function scheduleDay(
   ];
   let offset = 0;
   let previous = -1;
-  return SLOTS.map((slot) => {
+  const opening = SLOTS.map((slot) => {
     const minutes = minutesOf(plan.times[slot]);
     if (previous >= 0 && minutes <= previous) offset += 1;
     previous = minutes;
@@ -93,15 +99,24 @@ export function scheduleDay(
           Math.floor(minutes / 60),
           minutes % 60,
         );
-    return {
-      id,
-      day,
-      slot,
-      opensAt,
-      closesAt: protocol.lateAnswersAccepted
-        ? null
-        : new Date(opensAt.getTime() + protocol.windowMinutes * 60_000),
-    };
+    return { id, day, slot, opensAt };
+  });
+  // A check-in closes shortly before the next one opens; the last one of the
+  // day stays open for a fixed time. Worked out in real milliseconds, so it
+  // holds across midnight and daylight-saving changes.
+  return opening.map((c, i) => {
+    const fixedClose = plan.fixedCloses?.[c.id];
+    const next = opening[i + 1];
+    const closesAt = protocol.lateAnswersAccepted
+      ? null
+      : fixedClose
+        ? new Date(fixedClose)
+        : next
+          ? new Date(
+              next.opensAt.getTime() - protocol.closeBeforeNextMinutes * 60_000,
+            )
+          : new Date(c.opensAt.getTime() + protocol.lastWindowMinutes * 60_000);
+    return { ...c, closesAt };
   });
 }
 
@@ -157,24 +172,29 @@ export function toCheckIn(
     id: checkIn.id,
     slot: checkIn.slot,
     scheduledAt: checkIn.opensAt.toISOString(),
+    closesAt: checkIn.closesAt?.toISOString() ?? null,
     status: statusAt(checkIn, now, completed),
   };
 }
 
 /**
- * Before changing times: fix the opening time of every check-in that has
- * already opened or been completed, so the change only moves check-ins that
- * are not yet open.
+ * Before changing times: fix the opening and closing time of every check-in
+ * that has already opened or been completed, so the change only moves
+ * check-ins that are not yet open, and an open one does not close early.
  */
 export function fixOpenedCheckIns(
   plan: BurstPlan,
   now: Date,
   completed: ReadonlySet<string>,
   protocol: StudyProtocol = provisionalProtocol,
-): Record<string, string> {
+): Pick<BurstPlan, 'fixed' | 'fixedCloses'> {
   const fixed = { ...plan.fixed };
+  const fixedCloses = { ...plan.fixedCloses };
   for (const checkIn of scheduleBurst(plan, protocol))
-    if (checkIn.opensAt <= now || completed.has(checkIn.id))
+    if (checkIn.opensAt <= now || completed.has(checkIn.id)) {
       fixed[checkIn.id] = checkIn.opensAt.toISOString();
-  return fixed;
+      if (checkIn.closesAt)
+        fixedCloses[checkIn.id] = checkIn.closesAt.toISOString();
+    }
+  return { fixed, fixedCloses };
 }
