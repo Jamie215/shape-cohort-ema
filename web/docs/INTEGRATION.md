@@ -51,6 +51,23 @@ Good to know:
   `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`.
 - Font: it uses Inter if your page has it, otherwise the system font. To use
   your own: `.shape-ema { --se-font: 'Your Font', sans-serif; }`.
+- Height: the app is at least one screen tall, so on a short screen its tab
+  bar sits at the bottom of the phone. Longer screens grow and scroll. If
+  your page has a header or footer around the app, subtract its height so
+  the tab bar is in view without scrolling. Set this on the app's container
+  (or any element around it); a media query can use a different value for
+  each layout:
+
+  ```css
+  #ema {
+    --se-min-height: calc(100svh - 64px); /* below a 64 px header */
+  }
+  ```
+
+  `100svh` is the screen height with the browser's address bar showing. It
+  does not change while scrolling, so nothing jumps. Use `auto` to switch the
+  minimum off.
+
 - `unmount()` removes it, if your page stays loaded while the participant
   moves elsewhere.
 
@@ -296,3 +313,5 @@ If your portal sets a Content Security Policy, the app needs:
    added to an iPhone Home Screen (web app manifest)?
 5. Do you set a Content Security Policy? Which of the needs above are a
    problem?
+6. How tall are the portal's header and footer around the app on phones, and
+   are any of them fixed to the screen? That sets `--se-min-height`.
