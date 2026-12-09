@@ -4,6 +4,9 @@
  * so nothing leaks into the host portal or is changed by its styles.
  *
  * Hosts may override the font: .shape-ema { --se-font: "Your font", sans-serif; }
+ * and the app's minimum height, on the app or any element around it:
+ *   #ema { --se-min-height: calc(100svh - 64px); }  (below a 64 px header)
+ *   #ema { --se-min-height: auto; }                  (no minimum)
  * Colours and sizes are from the design tokens (see docs/DESIGN_REVIEW.md).
  */
 .shape-ema {
@@ -39,6 +42,24 @@
   text-align: start;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+
+  /*
+   * At least one screen tall, so a short screen's tab bar or footer sits at
+   * the bottom of the phone, not halfway up. Longer content grows and
+   * scrolls. svh (the height with the browser's address bar showing) never
+   * changes while scrolling, so nothing jumps and nothing hides behind the
+   * toolbar. --se-min-height is not given a default here, so a host can set
+   * it on any element around the app.
+   */
+  display: flex;
+  flex-direction: column;
+  min-height: var(--se-min-height, 100vh);
+}
+/* Browsers without svh keep vh above: a var() that fails is not a fallback. */
+@supports (height: 100svh) {
+  .shape-ema {
+    min-height: var(--se-min-height, 100svh);
+  }
 }
 
 /* A small reset, inside the app only. */
@@ -153,9 +174,11 @@
 /* Screen: content, then a footer that sticks to the bottom of the view. */
 .se-screen {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
 }
 .se-screen__content {
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   gap: 24px;
