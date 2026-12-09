@@ -75,9 +75,11 @@ followed:
 - **Missed check-ins** are shown with a grey "Missed" label, now that
   statuses follow the real clock. Overnight check-ins on the next date show
   the weekday, e.g. "2:00 AM, Wed".
-- **Home** links to the written guide, shows the guide video only when an
-  address is configured, and explains a burst that has not started or has
-  finished.
+- **Help is a third tab** (Home, Help, Profile). It holds why the study
+  runs, the guide video (only when an address is configured) and the written
+  guide. Home keeps to today's check-ins: on day 1 of a burst, until the
+  first check-in is done, a "New to the study?" card links to Help. Home
+  also explains a burst that has not started or has finished.
 - **Text is 16 px** for body copy and inputs (design: 14 px). Phone
   browsers zoom into inputs under 16 px, and larger text reads better.
 - **Controls are native HTML** (radio buttons, a switch, the browser's time

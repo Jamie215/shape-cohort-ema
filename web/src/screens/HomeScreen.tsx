@@ -11,8 +11,15 @@ import {
 } from '../design/components';
 import { CheckInRow } from '../design/CheckInRow';
 import { Icon } from '../design/Icon';
-import { StudyVideo } from '../design/StudyVideo';
 import { Study, checkInsInBurst } from '../domain/models';
+
+/**
+ * True until the first check-in of a burst is done: the day-1 card then
+ * points new participants to the Help tab.
+ */
+function isNewToBurst(study: Study): boolean {
+  return study.day === 1 && study.completedInBurst === 0;
+}
 
 function burstMessage(study: Study): string | undefined {
   const { checkIns, day, totalDays, completedInBurst } = study;
@@ -75,14 +82,25 @@ export function HomeScreen() {
               />
             </div>
           </Card>
+          {isNewToBurst(state.data) && (
+            <Card className="se-stack-sm">
+              <p className="se-question">New to the study?</p>
+              <p>
+                {studyVideoUrl
+                  ? 'Watch the short video and see how check-ins work.'
+                  : 'See how check-ins work and when to complete them.'}
+              </p>
+              <Button
+                label="Open the study guide"
+                variant="secondary"
+                onClick={() => navigate({ name: 'guide' })}
+              />
+            </Card>
+          )}
           <section className="se-stack-md" aria-labelledby="se-today">
             <h3 id="se-today" className="se-subtitle">
               Today’s check-ins
             </h3>
-            <p>
-              Help us understand how your pain and symptoms change throughout
-              the day
-            </p>
             {burstMessage(state.data) && (
               <p className="se-notice se-notice--info" role="status">
                 {burstMessage(state.data)}
@@ -109,17 +127,6 @@ export function HomeScreen() {
                 </p>
               </Card>
             )}
-          </section>
-          <section className="se-stack-md" aria-labelledby="se-about">
-            <h3 id="se-about" className="se-subtitle">
-              About the EMA Study
-            </h3>
-            {studyVideoUrl && <StudyVideo url={studyVideoUrl} />}
-            <Button
-              label="Read the study guide"
-              variant="secondary"
-              onClick={() => navigate({ name: 'guide' })}
-            />
           </section>
         </>
       )}

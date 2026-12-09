@@ -1,21 +1,20 @@
 import { useApp } from '../application/AppProvider';
-import { useRouter } from '../application/router';
-import { Button, Screen, ScreenTitle } from '../design/components';
+import { Screen, ScreenTitle } from '../design/components';
 import { StudyVideo } from '../design/StudyVideo';
 
+/** The Help tab: why the study runs, the guide video and how to take part. */
 export function GuideScreen() {
   const { studyVideoUrl } = useApp();
-  const { navigate } = useRouter();
   return (
-    <Screen
-      footer={
-        <Button
-          label="Back to Home"
-          onClick={() => navigate({ name: 'home' })}
-        />
-      }
-    >
-      <ScreenTitle>About the EMA Study</ScreenTitle>
+    <Screen>
+      <div className="se-stack-xs">
+        <ScreenTitle>Help</ScreenTitle>
+        <p>How the EMA study works</p>
+      </div>
+      <p>
+        Your check-ins help us understand how your pain and symptoms change
+        throughout the day.
+      </p>
       {studyVideoUrl && <StudyVideo url={studyVideoUrl} />}
       <h3 className="se-subtitle">Three check-ins each day</h3>
       <p>
