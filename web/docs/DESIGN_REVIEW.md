@@ -80,6 +80,9 @@ followed:
   guide. Home keeps to today's check-ins: on day 1 of a burst, until the
   first check-in is done, a "New to the study?" card links to Help. Home
   also explains a burst that has not started or has finished.
+- **The app is at least one screen tall**, so short screens keep the tab
+  bar and footer buttons at the bottom of the phone. The host can subtract
+  its own header with `--se-min-height` (see INTEGRATION.md).
 - **Text is 16 px** for body copy and inputs (design: 14 px). Phone
   browsers zoom into inputs under 16 px, and larger text reads better.
 - **Controls are native HTML** (radio buttons, a switch, the browser's time

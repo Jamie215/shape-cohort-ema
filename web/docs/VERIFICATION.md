@@ -16,7 +16,7 @@ check still ran.
 | `pnpm validate-config dev-config/*.json`    | Passed: all 9 files match the schema                        |
 | `pnpm build` (development preview)          | Passed                                                      |
 | `pnpm build:lib` (handover file)            | Passed: `shape-ema.js` 265 KB (85 KB gzipped), CSS 10 KB    |
-| `pnpm test:e2e` (Playwright, Chromium)      | Passed: 8 tests (4 at iPhone 13 size, 4 at Pixel 7 size)    |
+| `pnpm test:e2e` (Playwright, Chromium)      | Passed: 22 tests (11 at iPhone 13 size, 11 at Pixel 7 size) |
 | Real phones (iPhone Safari, Android Chrome) | Not run: no devices in this environment                     |
 | VoiceOver / TalkBack                        | Not run                                                     |
 | Inside EmPOWER's portal / real backend      | Not run: the adapter is EmPOWER's to write                  |
@@ -50,12 +50,19 @@ check still ran.
   blocked permission, and subscribing with the host's key.
 - **Phone-size browser test**: the handover file loaded into a bare host page
   completes a check-in, changes times, shows an overnight schedule and
-  follows the day-1 card to Help, with no script errors, nothing wider than the screen, footer buttons in view,
-  all buttons at least 44 px tall, and the host's own styles unchanged.
+  follows the day-1 card to Help, with no script errors, nothing wider than
+  the screen, footer buttons in view, all buttons at least 44 px tall, and
+  the host's own styles unchanged.
+- **Screen height**: on a small phone, a tall phone, landscape and desktop
+  sizes, the tab bar reaches the bottom of the screen; a host offset for its
+  header fits header and app on one screen; `auto` turns the minimum off;
+  long content scrolls without the tab bar covering it.
 
 ## Not covered
 
 Real iOS Safari and Android Chrome (Playwright used Chromium with phone
 screen size, touch and user agent), screen readers, very large text
-settings, slow or offline networks, and the guide video with approved
-media. Screenshots in [PREVIEWS.md](PREVIEWS.md) are browser captures.
+settings, slow or offline networks, the guide video with approved media,
+and the address bar sliding in and out on real phones (Playwright has no
+browser toolbar, so `svh` equals the screen height there). Screenshots in
+[PREVIEWS.md](PREVIEWS.md) are browser captures.
