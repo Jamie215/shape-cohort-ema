@@ -1,5 +1,6 @@
 import { ReactNode, useEffect, useRef } from 'react';
 import { useRouter } from '../application/router';
+import { CheckIn } from '../domain/models';
 
 export function Button({
   label,
@@ -56,6 +57,82 @@ export function Progress({ value, label }: { value: number; label: string }) {
       aria-valuenow={percent}
     >
       <div className="se-progress__fill" style={{ width: `${percent}%` }} />
+    </div>
+  );
+}
+
+/**
+ * A ring with one segment per check-in today, in slot order from 12 o'clock.
+ * Colours follow the check-in rows: green completed, grey missed.
+ */
+export function CheckInDonut({ checkIns }: { checkIns: CheckIn[] }) {
+  const done = checkIns.filter((c) => c.status === 'completed').length;
+  const total = checkIns.length;
+  const radius = 26;
+  const circumference = 2 * Math.PI * radius;
+  // A small gap between segments acts as the divider.
+  const gap = total > 1 ? 4 : 0;
+  const length = circumference / total - gap;
+  return (
+    <div
+      className="se-donut"
+      role="img"
+      aria-label={`Today: ${done} of ${total} check-ins completed`}
+    >
+      <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+        {checkIns.map((c, i) => (
+          <circle
+            key={c.id}
+            className={`se-donut__seg se-donut__seg--${c.status}`}
+            cx="32"
+            cy="32"
+            r={radius}
+            strokeDasharray={`${length} ${circumference - length}`}
+            // Start at 12 o'clock (the circle starts at 3 o'clock) and
+            // centre the gap between segments.
+            strokeDashoffset={
+              circumference / 4 - (i * circumference) / total - gap / 2
+            }
+          />
+        ))}
+      </svg>
+      <span className="se-donut__label" aria-hidden="true">
+        <span className="se-donut__count">
+          {done}/{total}
+        </span>
+        <span className="se-donut__caption">today</span>
+      </span>
+    </div>
+  );
+}
+
+/** One segment per study day: past days filled, today marked, future empty. */
+export function DayTrack({
+  day,
+  totalDays,
+}: {
+  day: number;
+  totalDays: number;
+}) {
+  return (
+    <div
+      className="se-daytrack"
+      role="progressbar"
+      aria-label={`Study day ${day} of ${totalDays}`}
+      aria-valuemin={1}
+      aria-valuemax={totalDays}
+      aria-valuenow={day}
+    >
+      {Array.from({ length: totalDays }, (_, i) => {
+        const n = i + 1;
+        const when = n < day ? 'past' : n === day ? 'today' : 'future';
+        return (
+          <span
+            key={n}
+            className={`se-daytrack__seg se-daytrack__seg--${when}`}
+          />
+        );
+      })}
     </div>
   );
 }

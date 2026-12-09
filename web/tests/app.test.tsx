@@ -5,7 +5,7 @@ import { ShapeEmaApp } from '../src/App';
 import { createConfigApi, demoQuestionnaire } from '../src/data/configApi';
 import { EmaApi, ReminderChannel } from '../src/data/contracts';
 import { TestConfig } from '../src/data/testConfig';
-import { AppError, Receipt } from '../src/domain/models';
+import { AppError, CheckInStatus, Receipt } from '../src/domain/models';
 import { dayThreeAfternoon, testConfig } from './helpers';
 
 function setup(
@@ -54,10 +54,17 @@ describe('Home', () => {
     setup();
     expect(await screen.findByText('Day 3 of 7')).toBeInTheDocument();
     expect(
-      screen.getByText('4 of 21 check-ins completed so far'),
+      screen.getByText('4 of 21 check-ins this burst'),
     ).toBeInTheDocument();
     expect(screen.getByText('Completed')).toBeInTheDocument();
     expect(screen.getByText('Upcoming')).toBeInTheDocument();
+    // The circle counts today's check-ins; the bar shows the burst day.
+    expect(
+      screen.getByRole('img', { name: 'Today: 1 of 3 check-ins completed' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('progressbar', { name: 'Study day 3 of 7' }),
+    ).toHaveAttribute('aria-valuenow', '3');
     expect(
       screen.getByRole('button', { name: 'Start second check-in, 1:00 PM' }),
     ).toBeInTheDocument();
@@ -82,6 +89,60 @@ describe('Home', () => {
     expect(
       await screen.findByText('No check-ins scheduled today.'),
     ).toBeInTheDocument();
+  });
+
+  test('the circle colours each check-in by its status', async () => {
+    const at = (slot: 1 | 2 | 3, status: CheckInStatus) => ({
+      id: `c${slot}`,
+      slot,
+      scheduledAt: `2026-10-08T0${slot + 7}:00:00-04:00`,
+      status,
+    });
+    const getStudy = vi.fn().mockResolvedValue({
+      id: 's',
+      day: 5,
+      totalDays: 7,
+      completedInBurst: 10,
+      checkIns: [at(1, 'completed'), at(2, 'missed'), at(3, 'upcoming')],
+    });
+    setup({ getStudy });
+    const donut = await screen.findByRole('img', {
+      name: 'Today: 1 of 3 check-ins completed',
+    });
+    const segments = donut.querySelectorAll('circle');
+    expect([...segments].map((s) => s.getAttribute('class'))).toEqual([
+      'se-donut__seg se-donut__seg--completed',
+      'se-donut__seg se-donut__seg--missed',
+      'se-donut__seg se-donut__seg--upcoming',
+    ]);
+    const track = screen.getByRole('progressbar', { name: 'Study day 5 of 7' });
+    expect(
+      [...track.children].map((s) =>
+        s.className.replace('se-daytrack__seg ', ''),
+      ),
+    ).toEqual([
+      ...Array(4).fill('se-daytrack__seg--past'),
+      'se-daytrack__seg--today',
+      'se-daytrack__seg--future',
+      'se-daytrack__seg--future',
+    ]);
+  });
+
+  test('with no check-ins today there is no circle', async () => {
+    const getStudy = vi.fn().mockResolvedValue({
+      id: 's',
+      day: 2,
+      totalDays: 7,
+      completedInBurst: 3,
+      checkIns: [],
+    });
+    setup({ getStudy });
+    expect(
+      await screen.findByText('No check-ins scheduled today.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('img', { name: /^Today:/ }),
+    ).not.toBeInTheDocument();
   });
 
   test('an ended session tells the host once', async () => {
@@ -129,6 +190,13 @@ describe('Help', () => {
   test('on day 1, before any check-in, Home points to the guide', async () => {
     const { user } = setup({}, {}, dayOne);
     expect(await screen.findByText('New to the study?')).toBeInTheDocument();
+    // Day 1 with nothing done: an empty circle and the first day marked.
+    expect(
+      screen.getByRole('img', { name: 'Today: 0 of 3 check-ins completed' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('progressbar', { name: 'Study day 1 of 7' }),
+    ).toHaveAttribute('aria-valuenow', '1');
     // No video address: the card does not promise a video.
     expect(screen.queryByText(/video/)).not.toBeInTheDocument();
     await user.click(
@@ -208,7 +276,7 @@ describe('questionnaire', () => {
     expect(await screen.findByText('Third check-in')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Back to Home' }));
     expect(
-      await screen.findByText('5 of 21 check-ins completed so far'),
+      await screen.findByText('5 of 21 check-ins this burst'),
     ).toBeInTheDocument();
     expect(screen.getAllByText('Completed')).toHaveLength(2);
   });

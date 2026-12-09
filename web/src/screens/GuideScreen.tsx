@@ -30,9 +30,10 @@ export function GuideScreen() {
       </p>
       <h3 className="se-subtitle">Track your progress</h3>
       <p>
-        Home shows which day of the study you are on and how many check-ins you
-        have completed. Your Profile has your reminder and check-in time
-        settings.
+        On Home, the circle shows today’s three check-ins: a green part for each
+        one you completed and a grey part for each one you missed. The bar below
+        the day shows which of the seven days you are on. Your Profile has your
+        reminder and check-in time settings.
       </p>
     </Screen>
   );

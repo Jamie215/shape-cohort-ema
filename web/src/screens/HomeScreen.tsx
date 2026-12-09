@@ -4,13 +4,13 @@ import { useRouter } from '../application/router';
 import {
   Button,
   Card,
-  Progress,
+  CheckInDonut,
+  DayTrack,
   ResourceState,
   Screen,
   ScreenTitle,
 } from '../design/components';
 import { CheckInRow } from '../design/CheckInRow';
-import { Icon } from '../design/Icon';
 import { Study, checkInsInBurst } from '../domain/models';
 
 /**
@@ -61,25 +61,22 @@ export function HomeScreen() {
       ) : (
         <>
           <Card className="se-study-card">
-            <span className="se-primary">
-              <Icon name="calendar" size={32} />
-            </span>
+            {state.data.checkIns.length > 0 && (
+              <CheckInDonut checkIns={state.data.checkIns} />
+            )}
             <div className="se-grow se-stack-xs">
               <p className="se-question">
                 Day {state.data.day} of {state.data.totalDays}
+              </p>
+              <DayTrack day={state.data.day} totalDays={state.data.totalDays} />
+              <p className="se-small se-muted">
+                {state.data.completedInBurst} of {checkInsInBurst(state.data)}{' '}
+                check-ins this burst
               </p>
               <p className="se-small">
                 {state.data.checkIns.length} check-ins today
                 {demo ? ' • Test data' : ''}
               </p>
-              <p className="se-small">
-                {state.data.completedInBurst} of {checkInsInBurst(state.data)}{' '}
-                check-ins completed so far
-              </p>
-              <Progress
-                value={state.data.day / state.data.totalDays}
-                label={`Study day ${state.data.day} of ${state.data.totalDays}`}
-              />
             </div>
           </Card>
           {isNewToBurst(state.data) && (

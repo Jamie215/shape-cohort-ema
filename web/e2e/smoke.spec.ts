@@ -48,9 +48,7 @@ test('complete a check-in, then change check-in times', async ({ page }) => {
   }
   await expect(page.getByText('Check-in complete!')).toBeVisible();
   await page.getByRole('button', { name: 'Back to Home' }).click();
-  await expect(
-    page.getByText('6 of 21 check-ins completed so far'),
-  ).toBeVisible();
+  await expect(page.getByText('6 of 21 check-ins this burst')).toBeVisible();
 
   await page.getByRole('button', { name: 'Profile' }).click();
   await page.getByLabel('Third check-in time').fill('21:00');
