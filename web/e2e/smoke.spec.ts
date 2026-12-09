@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, Page, test } from '@playwright/test';
 
 const at = (config: string, now: string) =>
   `/e2e/host.html?config=${config}&now=${now}`;
@@ -88,4 +88,79 @@ test('day-1 card leads to the Help tab', async ({ page }) => {
   // The tab bar stays, so Home is one tap away.
   await page.getByRole('button', { name: 'Home' }).click();
   await expect(page.getByText('New to the study?')).toBeVisible();
+});
+
+// The app is at least one screen tall, so on a short screen the tab bar sits
+// at the bottom of the phone rather than halfway up (see --se-min-height).
+test.describe('screen height', () => {
+  const sizes = [
+    { name: 'small phone', width: 375, height: 667 },
+    { name: 'tall phone', width: 412, height: 915 },
+    { name: 'landscape', width: 844, height: 390 },
+    { name: 'desktop', width: 1280, height: 800 },
+  ];
+
+  /** Distance from the tab bar's bottom edge to the screen's bottom edge. */
+  async function gapBelowTabs(page: Page) {
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const box = await page.locator('.se-tabs').boundingBox();
+    const height = await page.evaluate(() => window.innerHeight);
+    return height - (box!.y + box!.height);
+  }
+
+  async function openHome(page: Page, hostCss?: (header: number) => string) {
+    await page.goto(at('test-account', '2026-10-06T13:30'));
+    await expect(page.getByText('Day 3 of 7')).toBeVisible();
+    if (hostCss) {
+      const header = await page
+        .locator('.portal-header')
+        .evaluate((el) => el.getBoundingClientRect().height);
+      await page.addStyleTag({ content: hostCss(header) });
+    }
+  }
+
+  for (const size of sizes)
+    test(`tab bar reaches the bottom: ${size.name}`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await openHome(page);
+      expect(Math.abs(await gapBelowTabs(page))).toBeLessThanOrEqual(1);
+    });
+
+  test('a host offset for its header fits the app below it', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 412, height: 915 });
+    await openHome(
+      page,
+      (header) => `#ema { --se-min-height: calc(100svh - ${header}px); }`,
+    );
+    // Header plus app fill the screen exactly: no scrolling to reach the tabs.
+    const extra = await page.evaluate(
+      () => document.documentElement.scrollHeight - window.innerHeight,
+    );
+    expect(extra).toBeLessThanOrEqual(1);
+    expect(Math.abs(await gapBelowTabs(page))).toBeLessThanOrEqual(1);
+  });
+
+  test('a host can turn the minimum off', async ({ page }) => {
+    await page.setViewportSize({ width: 412, height: 915 });
+    await openHome(page, () => '#ema { --se-min-height: auto; }');
+    expect(await gapBelowTabs(page)).toBeGreaterThan(50);
+  });
+
+  test('long content scrolls and the tab bar never covers it', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await openHome(page);
+    await page.getByRole('button', { name: 'Help' }).click();
+    const tabs = page.locator('.se-tabs');
+    await expect(tabs).toBeInViewport();
+    const last = page.getByText(/Your Profile has your reminder/);
+    await last.scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const text = (await last.boundingBox())!;
+    const bar = (await tabs.boundingBox())!;
+    expect(text.y + text.height).toBeLessThanOrEqual(bar.y);
+  });
 });
