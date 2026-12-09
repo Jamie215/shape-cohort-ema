@@ -20,7 +20,8 @@ export function GuideScreen() {
       <p>
         Complete your first, second, and third check-ins at times that fit your
         routine over seven days. Available check-ins show a Start button on
-        Home. Each check-in stays open for two hours.
+        Home. Each check-in stays open until 5 minutes before the next one, and
+        the third stays open for two hours.
       </p>
       <h3 className="se-subtitle">Complete your check-in</h3>
       <p>

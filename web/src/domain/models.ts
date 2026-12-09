@@ -26,6 +26,11 @@ export interface CheckIn {
   slot: Slot;
   /** When the check-in opens, as an ISO 8601 timestamp with time zone. */
   scheduledAt: string;
+  /**
+   * When the answer window closes, as an ISO 8601 timestamp with time zone;
+   * null when the check-in does not close.
+   */
+  closesAt: string | null;
   status: CheckInStatus;
 }
 export interface Study {

@@ -10,6 +10,7 @@ import {
   scheduleDay,
   statusAt,
 } from '../src/domain/schedule';
+import { provisionalProtocol } from '../src/domain/protocol';
 
 const daytime: BurstPlan = {
   startDate: '2026-10-04',
@@ -115,15 +116,48 @@ describe('status and current day', () => {
   const [first] = scheduleDay(daytime, 3);
   const at = (local: string) => new Date(local);
 
-  test('a check-in opens on time and closes after its 2-hour window', () => {
+  test('a check-in opens on time and closes 5 minutes before the next one', () => {
     const none = new Set<string>();
     expect(statusAt(first!, at('2026-10-06T07:59'), none)).toBe('upcoming');
     expect(statusAt(first!, at('2026-10-06T08:00'), none)).toBe('available');
-    expect(statusAt(first!, at('2026-10-06T09:59'), none)).toBe('available');
-    expect(statusAt(first!, at('2026-10-06T10:00'), none)).toBe('missed');
+    expect(statusAt(first!, at('2026-10-06T12:54'), none)).toBe('available');
+    expect(statusAt(first!, at('2026-10-06T12:55'), none)).toBe('missed');
     expect(
-      statusAt(first!, at('2026-10-06T10:00'), new Set(['day3-slot1'])),
+      statusAt(first!, at('2026-10-06T12:55'), new Set(['day3-slot1'])),
     ).toBe('completed');
+  });
+
+  test('closing times: 5 minutes before the next, and 2 hours for the last', () => {
+    expect(
+      scheduleDay(daytime, 3).map((c) => localClockTime(c.closesAt!)),
+    ).toEqual(['12:55', '19:55', '22:00']);
+  });
+
+  test('overnight closing times cross midnight', () => {
+    // Day 1 = 22:00 Sun, 02:00 Mon, 08:00 Mon.
+    expect(scheduleDay(overnight, 1).map((c) => iso(c.closesAt!))).toEqual([
+      '2026-10-05T05:55:00.000Z', // 01:55 EDT Mon
+      '2026-10-05T11:55:00.000Z', // 07:55 EDT Mon
+      '2026-10-05T14:00:00.000Z', // 10:00 EDT Mon
+    ]);
+  });
+
+  test('closing times count real time across a daylight-saving change', () => {
+    // 1 November 2026: clocks go back at 02:00. 22:00 Sat to 02:00 Sun is
+    // five real hours, so the first check-in is open 4 h 55 min.
+    const plan: BurstPlan = { ...overnight, startDate: '2026-10-31' };
+    const [one] = scheduleDay(plan, 1);
+    expect(one!.closesAt!.getTime() - one!.opensAt.getTime()).toBe(
+      (4 * 60 + 55) * 60_000,
+    );
+  });
+
+  test('when late answers are accepted, check-ins do not close', () => {
+    const open = scheduleDay(daytime, 3, {
+      ...provisionalProtocol,
+      lateAnswersAccepted: true,
+    });
+    expect(open.map((c) => c.closesAt)).toEqual([null, null, null]);
   });
 
   test('shows a day until its last window closes', () => {
@@ -141,15 +175,26 @@ describe('status and current day', () => {
 
   test('changing times keeps check-ins that already opened or were completed', () => {
     const now = at('2026-10-06T13:30'); // day 3, second check-in open
-    const fixed = fixOpenedCheckIns(daytime, now, new Set(['day4-slot1']));
     const moved: BurstPlan = {
       ...daytime,
-      fixed,
+      ...fixOpenedCheckIns(daytime, now, new Set(['day4-slot1'])),
       times: { 1: '09:00', 2: '14:00', 3: '21:00' },
     };
     const day3 = scheduleDay(moved, 3).map((c) => localClockTime(c.opensAt));
     expect(day3).toEqual(['08:00', '13:00', '21:00']);
     const day4 = scheduleDay(moved, 4).map((c) => localClockTime(c.opensAt));
     expect(day4).toEqual(['08:00', '14:00', '21:00']);
+  });
+
+  test('an open check-in keeps its closing time when later times change', () => {
+    const now = at('2026-10-06T13:30'); // day 3, second check-in open
+    const moved: BurstPlan = {
+      ...daytime,
+      ...fixOpenedCheckIns(daytime, now, new Set()),
+      times: { 1: '08:00', 2: '13:00', 3: '16:00' },
+    };
+    const day3 = scheduleDay(moved, 3).map((c) => localClockTime(c.closesAt!));
+    // The second still closes at 19:55, not 15:55; the third has moved.
+    expect(day3).toEqual(['12:55', '19:55', '18:00']);
   });
 });

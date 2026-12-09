@@ -152,6 +152,7 @@ field out, the app shows 08:00, 13:00 and 20:00.
       "id": "day3-slot1",
       "slot": 1,
       "scheduledAt": "2026-10-06T08:00:00-04:00",
+      "closesAt": "2026-10-06T12:55:00-04:00",
       "status": "completed"
     }
   ]
@@ -161,6 +162,9 @@ field out, the app shows 08:00, 13:00 and 20:00.
 - `checkIns` lists the current study day's check-ins, in order.
 - `scheduledAt` is when the check-in opens, as a full timestamp with time
   zone. The app shows it in the phone's local time.
+- `closesAt` is required: when the check-in's answer window closes, as a
+  full timestamp with time zone, or `null` if it never closes. Home uses it
+  to tell the participant how long they have ("open until 12:55 PM").
 - `status` is one of:
   - `available`: open now; the app shows **Start**;
   - `upcoming`: not open yet;
@@ -206,7 +210,11 @@ expected behaviour:
 
 - A study day starts at its first check-in. Later check-ins whose time is
   earlier on the clock fall on the next calendar date.
-- A check-in is open for 2 hours, and late answers are not accepted.
+- A check-in closes 5 minutes before the next check-in of the same study
+  day opens. The third check-in of a day is open for 2 hours. Late answers
+  are not accepted.
+- A check-in that has already opened keeps its closing time, even if the
+  participant then changes the time of the next one.
 - The current day is the first day whose last check-in has not closed yet.
 - Changing times only moves check-ins that have not opened yet.
 

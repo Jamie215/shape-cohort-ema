@@ -83,6 +83,16 @@ export const checkStudy: Checker = (v, path = 'study') => {
       problems.push(
         `${at}.scheduledAt must be an ISO 8601 timestamp, e.g. 2026-10-06T13:00:00-04:00`,
       );
+    if (c.closesAt !== null && !isTimestamp(c.closesAt))
+      problems.push(
+        `${at}.closesAt must be an ISO 8601 timestamp or null, e.g. 2026-10-06T19:55:00-04:00`,
+      );
+    else if (
+      isTimestamp(c.closesAt) &&
+      isTimestamp(c.scheduledAt) &&
+      Date.parse(c.closesAt) <= Date.parse(c.scheduledAt)
+    )
+      problems.push(`${at}.closesAt must be after scheduledAt`);
     if (!(CHECK_IN_STATUSES as readonly unknown[]).includes(c.status))
       problems.push(
         `${at}.status must be one of ${CHECK_IN_STATUSES.join(', ')}`,

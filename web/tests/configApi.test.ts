@@ -28,8 +28,19 @@ describe('reading', () => {
     ]);
   });
 
+  test('serves each check-in’s closing time', async () => {
+    const study = await api().getStudy();
+    expect(study.checkIns.map((c) => localClockTime(c.closesAt!))).toEqual([
+      '12:55',
+      '19:55',
+      '22:00',
+    ]);
+  });
+
   test('statuses follow the clock', async () => {
-    const study = await api({ now: clock('2026-10-06T15:30') }).getStudy();
+    const open = await api({ now: clock('2026-10-06T19:54') }).getStudy();
+    expect(open.checkIns[1]!.status).toBe('available');
+    const study = await api({ now: clock('2026-10-06T19:55') }).getStudy();
     expect(study.checkIns.map((c) => c.status)).toEqual([
       'completed',
       'missed',

@@ -238,7 +238,7 @@ export function createConfigApi(
         plan: {
           ...state.plan,
           times: { ...times },
-          fixed: fixOpenedCheckIns(state.plan, now(), completedSet(), protocol),
+          ...fixOpenedCheckIns(state.plan, now(), completedSet(), protocol),
         },
         participant: { ...state.participant, checkInTimes: { ...times } },
       };

@@ -34,7 +34,8 @@ checked by the decoders before a screen uses it.
 - **No URL routing.** Screens switch in memory, so the app cannot clash with
   the portal's router. The browser Back button leaves the page; unsaved
   answers trigger the browser's "leave page?" warning.
-- **Schedule from timestamps.** Check-ins carry `scheduledAt` (ISO 8601).
+- **Schedule from timestamps.** Check-ins carry `scheduledAt` and
+  `closesAt` (ISO 8601).
   The old display strings ("8:00 AM") are gone, so time zones and overnight
   schedules are handled once, in `schedule.ts`.
 - **`missed` status.** Needed once statuses follow the real clock.

@@ -13,8 +13,13 @@ export interface StudyProtocol {
   burstLengthDays: number;
   /** When day 1 of a burst begins. */
   burstStart: 'first-completed-check-in';
-  /** How long a check-in stays open after its scheduled time, in minutes. */
-  windowMinutes: number;
+  /**
+   * A check-in closes this many minutes before the next one in the same
+   * study day opens.
+   */
+  closeBeforeNextMinutes: number;
+  /** How long the last check-in of a study day stays open, in minutes. */
+  lastWindowMinutes: number;
   /** Whether a check-in can still be answered after its window closes. */
   lateAnswersAccepted: boolean;
   /** Smallest allowed gap between neighbouring check-ins, in minutes. */
@@ -30,7 +35,8 @@ export interface StudyProtocol {
 export const provisionalProtocol: StudyProtocol = {
   burstLengthDays: 7,
   burstStart: 'first-completed-check-in',
-  windowMinutes: 120,
+  closeBeforeNextMinutes: 5,
+  lastWindowMinutes: 120,
   lateAnswersAccepted: false,
   minGapMinutes: 120,
   reminderDelaysMinutes: [30],

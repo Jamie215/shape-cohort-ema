@@ -111,8 +111,9 @@ schedule, or a finished burst) and resets the test data.
 
 The preview opens on **questionnaire-open**, which always has a check-in to
 answer. Other configurations use fixed check-in times (8:00 AM, 1:00 PM and
-8:00 PM), and each check-in is only open for 2 hours, so at other times of
-day they have nothing to answer. After you submit, press Reset to open a new
+8:00 PM). Each check-in closes 5 minutes before the next one opens, and the
+third closes 2 hours after it opens, so late at night and early in the
+morning they have nothing to answer. After you submit, press Reset to open a new
 check-in.
 
 ## Preview site
