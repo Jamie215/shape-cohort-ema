@@ -50,3 +50,14 @@ ends (`web/docs/INTEGRATION.md`).
 - Schedule logic (time zones, daylight saving, midnight crossings) needs unit
   tests for those cases. Tests run in `America/Toronto`.
 - Conventional Commits; one logical change per commit; work on a branch.
+
+## Hooks and permissions (`.claude/settings.json`)
+
+- `.claude/hooks/guard-bash.sh` blocks `git push` to `main` (or while on `main`).
+- `.claude/hooks/format-edited-file.sh` runs Prettier on each file Claude
+  edits under `web/`, so `pnpm format:check` passes.
+- The install, check, test and build commands run without a permission prompt.
+
+## Skills (`.claude/skills/`)
+
+- `schedule-change`: test checklist for any change to check-in timing.
