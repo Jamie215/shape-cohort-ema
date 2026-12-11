@@ -50,3 +50,7 @@ ends (`web/docs/INTEGRATION.md`).
 - Schedule logic (time zones, daylight saving, midnight crossings) needs unit
   tests for those cases. Tests run in `America/Toronto`.
 - Conventional Commits; one logical change per commit; work on a branch.
+
+## Skills (`.claude/skills/`)
+
+- `schedule-change`: test checklist for any change to check-in timing.
