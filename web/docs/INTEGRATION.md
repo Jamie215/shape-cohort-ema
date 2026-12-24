@@ -69,6 +69,11 @@ Good to know:
   does not change while scrolling, so nothing jumps. Use `auto` to switch the
   minimum off.
 
+- The app is always part of your portal, never a separate app. Participants
+  may add your portal to their phone's Home Screen and open it from that
+  icon. The icon and the web app manifest (the small file that describes it)
+  are yours. Reopening from the icon can bring back an old page, so the app
+  asks for fresh check-ins each time the participant returns.
 - `unmount()` removes it, if your page stays loaded while the participant
   moves elsewhere.
 
@@ -355,5 +360,8 @@ If your portal sets a Content Security Policy, the app needs:
    added to an iPhone Home Screen (web app manifest)?
 5. Do you set a Content Security Policy? Which of the needs above are a
    problem?
-6. How tall are the portal's header and footer around the app on phones, and
+6. When a participant opens the portal from a Home Screen icon, are they still
+   signed in? On iPhone the icon can keep its own sign-in, separate from
+   Safari. After signing in again, do they come back to the check-ins page?
+7. How tall are the portal's header and footer around the app on phones, and
    are any of them fixed to the screen? That sets `--se-min-height`.

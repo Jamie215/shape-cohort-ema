@@ -38,13 +38,20 @@ checked by the decoders before a screen uses it.
   `closesAt` (ISO 8601).
   The old display strings ("8:00 AM") are gone, so time zones and overnight
   schedules are handled once, in `schedule.ts`.
+- **The burst starts at the first completed check-in.** Days before it
+  without an answer do not count. Check-ins skipped earlier on day 1 are
+  missed. Late answers are not accepted, so a closed check-in is missed.
+- **Answers carry their study day and time.** The analysis needs them, and
+  EmPOWER's check-in IDs may not contain the day.
+- **Always inside the portal.** Participants may open the portal from a Home
+  Screen icon, but this is never a separate app.
 - **`missed` status.** Needed once statuses follow the real clock.
 - **Real HTML controls.** Radio buttons, a checkbox switch, `<dialog>` and
   `<input type="time">`, for screen readers and phone browsers.
 - **Bigger text than the design file.** Body text is 16 px (design: 14 px),
   as phone browsers zoom into smaller inputs and 16 px reads better on
   phones.
-- **Handover file is self-contained.** React is bundled in (85 KB gzipped
+- **Handover file is self-contained.** React is bundled in (87 KB gzipped
   in total), so any portal can load it. Video and fonts are not bundled; the
   host passes `studyVideoUrl` and may set a font.
 
@@ -54,9 +61,13 @@ checked by the decoders before a screen uses it.
   INTEGRATION.md, and a sample data export to check with
   `pnpm validate-config`.
 - Research team: the approved questionnaire, and confirmed protocol values
-  (window length, late answers, minimum gap) in `src/domain/protocol.ts`.
+  (window lengths, minimum gap, what a study day is, when changed times
+  apply, reminder times) in `src/domain/protocol.ts`.
 - Privacy review of web push before it is enabled; a decision on a backup
   reminder channel.
 - The approved study guide video (a direct MP4 address).
 - Testing on real phones (iPhone Safari, Android Chrome), with VoiceOver and
-  TalkBack, inside EmPOWER's portal.
+  TalkBack, inside EmPOWER's portal. Include opening the portal from a Home
+  Screen icon: sign-in is kept, Home shows the right check-ins after the
+  phone was locked for some hours, and the tab bar is not hidden behind the
+  phone's own controls.
