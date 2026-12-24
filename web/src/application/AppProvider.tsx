@@ -147,7 +147,11 @@ export function useApp(): AppContextValue {
   return context;
 }
 
-/** Loads data for a screen, with loading, error and retry states. */
+/**
+ * Loads data for a screen, with loading, error and retry states. `reload`
+ * starts again with the loading state. `refresh` updates in the background:
+ * what is on screen stays until new data arrives, and stays if it fails.
+ */
 export function useResource<T>(load: () => Promise<T>) {
   const [result, setResult] = useState<{
     load: () => Promise<T>;
@@ -156,31 +160,48 @@ export function useResource<T>(load: () => Promise<T>) {
   }>();
   const [revision, setRevision] = useState(0);
   const { expire } = useApp();
-  useEffect(() => {
-    let active = true;
-    load().then(
-      (data) => {
-        if (active)
-          setResult({ load, revision, state: { status: 'ready', data } });
-      },
-      (error) => {
-        if (!active) return;
+  // The current load, so a background refresh cannot update a screen that
+  // has closed or moved on, or overwrite a newer answer with an older one.
+  const current = useRef<{ issued: number; applied: number } | undefined>(
+    undefined,
+  );
+  const run = useCallback(
+    async (quiet: boolean) => {
+      const requests = current.current;
+      if (!requests) return;
+      const number = ++requests.issued;
+      const stale = () =>
+        current.current !== requests || number < requests.applied;
+      const show = (state: Loadable<T>) => {
+        requests.applied = number;
+        setResult({ load, revision, state });
+      };
+      try {
+        const data = await load();
+        if (!stale()) show({ status: 'ready', data });
+      } catch (error) {
+        if (stale()) return;
         if (error instanceof AppError && error.code === 'auth') expire();
-        else
-          setResult({
-            load,
-            revision,
-            state: { status: 'error', message: errorMessage(error) },
-          });
-      },
-    );
+        else if (!quiet)
+          show({ status: 'error', message: errorMessage(error) });
+      }
+    },
+    [load, revision, expire],
+  );
+  useEffect(() => {
+    current.current = { issued: 0, applied: 0 };
+    void run(false);
     return () => {
-      active = false;
+      current.current = undefined;
     };
-  }, [load, revision, expire]);
+  }, [run]);
   const state: Loadable<T> =
     result?.load === load && result.revision === revision
       ? result.state
       : { status: 'loading' };
-  return { state, reload: useCallback(() => setRevision((r) => r + 1), []) };
+  return {
+    state,
+    reload: useCallback(() => setRevision((r) => r + 1), []),
+    refresh: useCallback(() => run(true), [run]),
+  };
 }

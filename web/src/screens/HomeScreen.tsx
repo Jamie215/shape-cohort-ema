@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { useApp, useResource } from '../application/AppProvider';
+import { useStudyRefresh } from '../application/useStudyRefresh';
 import { useRouter } from '../application/router';
 import {
   Button,
@@ -36,7 +37,8 @@ export function HomeScreen() {
   const { api, participant, demo, studyVideoUrl } = useApp();
   const { navigate } = useRouter();
   const load = useCallback(() => api.getStudy(), [api]);
-  const { state, reload } = useResource(load);
+  const { state, reload, refresh } = useResource(load);
+  useStudyRefresh(state.status === 'ready' ? state.data : undefined, refresh);
   const started = state.status === 'ready' && !burstNotStarted(state.data);
   return (
     <Screen>

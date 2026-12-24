@@ -44,8 +44,9 @@ If your portal uses React, you can render `<ShapeEmaApp api={…} />` from
 
 Good to know:
 
-- The app does **not** change the page address and adds no global styles or
-  listeners, so it will not interfere with your routing.
+- The app does **not** change the page address and adds no global styles. It
+  only listens for the participant returning to the page (to refresh Home)
+  and for leaving with unsaved answers, so it will not interfere with your routing.
 - It is designed for phones first (360 px wide and up) and caps its content
   at 480 px on larger screens. Your page needs a mobile viewport tag:
   `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`.
@@ -76,14 +77,14 @@ Good to know:
 The adapter is an object with six functions. Each returns a promise. The
 full definition, with comments, is `EmaApi` in `src/data/contracts.ts`.
 
-| Function                      | When the app calls it                    | Return                                  |
-| ----------------------------- | ---------------------------------------- | --------------------------------------- |
-| `getParticipant()`            | On start                                 | `Participant`                           |
-| `getStudy()`                  | Each time Home or the confirmation opens | `Study`: today's check-ins and progress |
-| `getQuestionnaire(checkInId)` | When a check-in is started               | `Questionnaire`                         |
-| `submit(submission)`          | When answers are submitted               | `Receipt`                               |
-| `setReminders(enabled)`       | When the Reminders switch changes        | The updated `Participant`               |
-| `setCheckInTimes(times)`      | When new times are saved                 | The updated `Participant`               |
+| Function                      | When the app calls it                                                                                                  | Return                                  |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `getParticipant()`            | On start                                                                                                               | `Participant`                           |
+| `getStudy()`                  | Each time Home or the confirmation opens, when a check-in opens or closes, and when the participant returns to the app | `Study`: today's check-ins and progress |
+| `getQuestionnaire(checkInId)` | When a check-in is started                                                                                             | `Questionnaire`                         |
+| `submit(submission)`          | When answers are submitted                                                                                             | `Receipt`                               |
+| `setReminders(enabled)`       | When the Reminders switch changes                                                                                      | The updated `Participant`               |
+| `setCheckInTimes(times)`      | When new times are saved                                                                                               | The updated `Participant`               |
 
 Sign-in is yours. The adapter calls your API with your own session, for
 example a cookie the browser sends automatically. There is no token in the
