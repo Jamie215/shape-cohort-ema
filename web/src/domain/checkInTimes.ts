@@ -6,16 +6,11 @@ export const defaultCheckInTimes: CheckInTimes = {
   3: '20:00',
 };
 /**
- * True when the three times are valid HH:MM values in slot order within one
- * 24-hour cycle (they may cross midnight), and every neighbouring pair,
- * including third to the next day's first, is at least the protocol's
- * minimum gap apart.
+ * The gaps in minutes between neighbouring check-ins, including third to the
+ * next day's first; null when a time is missing or not HH:MM.
  */
-export function validCheckInTimes(
-  value: unknown,
-  protocol: StudyProtocol = provisionalProtocol,
-): value is CheckInTimes {
-  if (!value || typeof value !== 'object') return false;
+function gapsBetween(value: unknown): number[] | null {
+  if (!value || typeof value !== 'object') return null;
   const times = value as CheckInTimes;
   const ordered = SLOTS.map((slot) => times[slot]);
   if (
@@ -24,16 +19,36 @@ export function validCheckInTimes(
         typeof time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(time),
     )
   )
-    return false;
+    return null;
   const minutes = ordered.map((time) => {
     const [hours, minute] = time.split(':').map(Number);
     return hours! * 60 + minute!;
   });
   const firstGap = (minutes[1]! - minutes[0]! + 1440) % 1440;
   const secondGap = (minutes[2]! - minutes[1]! + 1440) % 1440;
-  const wrapGap = 1440 - firstGap - secondGap;
-  const minGap = Math.max(1, protocol.minGapMinutes);
-  return firstGap >= minGap && secondGap >= minGap && wrapGap >= minGap;
+  return [firstGap, secondGap, 1440 - firstGap - secondGap];
+}
+/**
+ * True when the three times are different HH:MM values in slot order within
+ * one 24-hour cycle (they may cross midnight). Use this for times already
+ * saved: the minimum gap may have changed since, and that must not stop a
+ * participant from opening the app.
+ */
+export function orderedCheckInTimes(value: unknown): value is CheckInTimes {
+  return gapsBetween(value)?.every((gap) => gap >= 1) ?? false;
+}
+/**
+ * True when the times are in order and every neighbouring pair is at least
+ * the protocol's minimum gap apart. Use this when times are being saved.
+ */
+export function validCheckInTimes(
+  value: unknown,
+  protocol: StudyProtocol = provisionalProtocol,
+): value is CheckInTimes {
+  return (
+    orderedCheckInTimes(value) &&
+    gapsBetween(value)!.every((gap) => gap >= protocol.minGapMinutes)
+  );
 }
 /** Plain-language rule shown when times are not valid. */
 export function checkInTimesRule(

@@ -1,4 +1,4 @@
-import { validCheckInTimes, checkInTimesRule } from '../domain/checkInTimes';
+import { orderedCheckInTimes } from '../domain/checkInTimes';
 import {
   CHECK_IN_STATUSES,
   SLOTS,
@@ -38,9 +38,9 @@ export const checkParticipant: Checker = (v, path = 'participant') => {
     if (!isText(v[key])) problems.push(`${path}.${key} must be non-empty text`);
   if (typeof v.reminders !== 'boolean')
     problems.push(`${path}.reminders must be true or false`);
-  if (v.checkInTimes !== undefined && !validCheckInTimes(v.checkInTimes))
+  if (v.checkInTimes !== undefined && !orderedCheckInTimes(v.checkInTimes))
     problems.push(
-      `${path}.checkInTimes must map 1, 2 and 3 to HH:MM times. ${checkInTimesRule()}`,
+      `${path}.checkInTimes must map 1, 2 and 3 to three different HH:MM times, in order (they may cross midnight)`,
     );
   return problems;
 };

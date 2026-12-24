@@ -172,6 +172,10 @@ describe('writing', () => {
     await expect(
       a.setCheckInTimes({ 1: '25:00', 2: '13:00', 3: '20:00' }),
     ).rejects.toMatchObject({ code: 'validation' });
+    // Closer together than the minimum gap.
+    await expect(
+      a.setCheckInTimes({ 1: '08:00', 2: '09:00', 3: '20:00' }),
+    ).rejects.toMatchObject({ code: 'validation' });
     const times = { 1: '09:00', 2: '14:30', 3: '21:00' } as const;
     expect((await a.setCheckInTimes(times)).checkInTimes).toEqual(times);
     expect((await a.getParticipant()).checkInTimes).toEqual(times);

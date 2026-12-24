@@ -139,6 +139,10 @@ for the first, second and third check-in. They may cross midnight, for
 example 22:00, 02:00, 08:00 for someone on night shifts. If you leave the
 field out, the app shows 08:00, 13:00 and 20:00.
 
+Check the minimum gap between times only when a participant **saves** new
+times. The app accepts times that were saved earlier even if they are closer
+together, so a later change to the minimum gap never locks anyone out.
+
 **Study**: the current burst, as of now.
 
 ```json
