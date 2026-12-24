@@ -183,7 +183,11 @@ export function useResource<T>(load: () => Promise<T>) {
         if (stale()) return;
         if (error instanceof AppError && error.code === 'auth') expire();
         else if (!quiet)
-          show({ status: 'error', message: errorMessage(error) });
+          show({
+            status: 'error',
+            message: errorMessage(error),
+            code: error instanceof AppError ? error.code : undefined,
+          });
       }
     },
     [load, revision, expire],

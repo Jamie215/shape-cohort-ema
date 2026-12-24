@@ -108,14 +108,15 @@ a clear message in the browser console, instead of a broken screen.
 
 Throw `AppError` (exported by `shape-ema.js`) with one of these codes:
 
-| Code         | Meaning                                      | What the participant sees                               |
-| ------------ | -------------------------------------------- | ------------------------------------------------------- |
-| `auth`       | The EmPOWER session has ended                | "Your session has ended…"; `onSessionExpired` runs once |
-| `conflict`   | Check-in no longer open, or already answered | Your message, kept on the screen                        |
-| `network`    | Anything temporary                           | Your message, with "Try again"                          |
-| `validation` | The request was refused as invalid           | Your message                                            |
+| Code         | Meaning                                      | What the participant sees                                                |
+| ------------ | -------------------------------------------- | ------------------------------------------------------------------------ |
+| `auth`       | The EmPOWER session has ended                | "Your session has ended…"; `onSessionExpired` runs once                  |
+| `conflict`   | Check-in no longer open, or already answered | Your message, that the answers were not saved, and a button back to Home |
+| `network`    | Anything temporary                           | Your message, with "Try again"                                           |
+| `validation` | The request was refused as invalid           | Your message                                                             |
 
-Any other error shows "Something went wrong. Please try again." Never put
+Any other error shows "Something went wrong. Please try again." Write each `conflict`
+message as a full sentence. Never put
 server details in messages: participants see them.
 
 ## 3. The data

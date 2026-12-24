@@ -81,7 +81,7 @@ export interface Receipt {
 }
 export type Loadable<T> =
   | { status: 'loading' }
-  | { status: 'error'; message: string }
+  | { status: 'error'; message: string; code?: AppErrorCode }
   | { status: 'ready'; data: T };
 export type AppErrorCode =
   | 'auth'

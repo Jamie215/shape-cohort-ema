@@ -390,6 +390,54 @@ describe('questionnaire', () => {
     expect(submit.mock.calls[1]![0]).toEqual(submit.mock.calls[0]![0]);
   });
 
+  test('a check-in that closes while answering offers only the way Home', async () => {
+    const submit = vi
+      .fn()
+      .mockRejectedValue(
+        new AppError('conflict', 'This check-in is no longer available.'),
+      );
+    const { user } = setup({ submit });
+    await openCheckIn(user);
+    await answerAll(user);
+    await user.click(screen.getByRole('button', { name: 'Submit check-in' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('This check-in is no longer available.');
+    expect(alert).toHaveTextContent('These answers were not saved.');
+    // Nothing left to submit, so no buttons that cannot work, and no warning
+    // about losing answers.
+    expect(
+      screen.queryByRole('button', { name: 'Submit check-in' }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    const unload = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(unload);
+    expect(unload.defaultPrevented).toBe(false);
+    await user.click(screen.getByRole('button', { name: 'Back to Home' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(await screen.findByText('Day 3 of 7')).toBeInTheDocument();
+  });
+
+  test('a check-in that closed before it was opened offers the way Home', async () => {
+    const { user } = setup({
+      getQuestionnaire: vi
+        .fn()
+        .mockRejectedValue(
+          new AppError('conflict', 'This check-in is not available.'),
+        ),
+    });
+    await user.click(
+      await screen.findByRole('button', { name: /Start second check-in/ }),
+    );
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('This check-in is not available.');
+    expect(alert).not.toHaveTextContent('not saved');
+    expect(
+      screen.queryByRole('button', { name: 'Try again' }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Back to Home' }));
+    expect(await screen.findByText('Day 3 of 7')).toBeInTheDocument();
+  });
+
   test('leaving with answers asks first, and the page warns before closing', async () => {
     const { user } = setup();
     await openCheckIn(user);

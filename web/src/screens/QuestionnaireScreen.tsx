@@ -40,12 +40,21 @@ export function QuestionnaireScreen({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [status, setStatus] = useState('');
+  /** Set when the server refuses the answers for good (a 'conflict'). */
+  const [refused, setRefused] = useState<string>();
   const [confirmLeave, setConfirmLeave] = useState(false);
   const pending = useRef(false);
   const retry = useRef<
     { fingerprint: string; submission: Submission } | undefined
   >(undefined);
-  const unsaved = Object.keys(answers).length > 0;
+  // The check-in has closed or was already answered: trying again cannot
+  // work, so the only way on is back to Home.
+  const closed =
+    refused ??
+    (state.status === 'error' && state.code === 'conflict'
+      ? state.message
+      : undefined);
+  const unsaved = !closed && Object.keys(answers).length > 0;
 
   // Warn before the page is closed or reloaded with answers not yet saved.
   useEffect(() => {
@@ -68,7 +77,7 @@ export function QuestionnaireScreen({
   }
   function back() {
     if (pending.current) return;
-    if (step > 0) {
+    if (step > 0 && !closed) {
       setStep((n) => n - 1);
       setError(undefined);
       setStatus(`Step ${step} of ${total}`);
@@ -110,6 +119,8 @@ export function QuestionnaireScreen({
       return;
     } catch (e) {
       if (e instanceof AppError && e.code === 'auth') expire();
+      else if (e instanceof AppError && e.code === 'conflict')
+        setRefused(`${e.message} These answers were not saved.`);
       else setError(errorMessage(e));
     }
     pending.current = false;
@@ -120,7 +131,12 @@ export function QuestionnaireScreen({
     <>
       <Screen
         footer={
-          state.status === 'ready' ? (
+          closed ? (
+            <Button
+              label="Back to Home"
+              onClick={() => navigate({ name: 'home' })}
+            />
+          ) : state.status === 'ready' ? (
             <div className="se-row-buttons se-row-buttons--weighted">
               <Button
                 label="Back"
@@ -156,7 +172,9 @@ export function QuestionnaireScreen({
         <p className="se-visually-hidden" role="status">
           {status}
         </p>
-        {state.status !== 'ready' ? (
+        {closed ? (
+          <Notice message={closed} />
+        ) : state.status !== 'ready' ? (
           <ResourceState
             loading={state.status === 'loading'}
             message={state.status === 'error' ? state.message : undefined}
