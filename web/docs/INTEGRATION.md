@@ -188,17 +188,40 @@ the approved study instrument.
 ```json
 {
   "checkInId": "day3-slot2",
+  "studyDay": 3,
+  "slot": 2,
+  "scheduledAt": "2026-10-06T13:00:00-04:00",
+  "timeZone": "America/Toronto",
   "questionnaireVersion": "demo-v1",
   "answers": { "pain": "Mild pain", "location": "Hands" },
   "idempotencyKey": "5f0c…"
 }
 ```
 
-Your server must:
+`studyDay`, `slot` and `scheduledAt` repeat what you sent for this check-in.
+`timeZone` is the phone's time zone.
+
+The analysis needs these stored with **every** saved check-in:
+
+| Store                  | Why                                                                                                          |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Participant            | Whose answers they are                                                                                       |
+| `studyDay` and `slot`  | Which of the 21 check-ins it is. The calendar date is not enough: an overnight study day covers two dates    |
+| `scheduledAt`          | When it was due                                                                                              |
+| Time completed         | When it was answered. Use **your server's** clock, as a phone's can be wrong, and return it as `completedAt` |
+| `timeZone`             | To work out the local time and date                                                                          |
+| `questionnaireVersion` | Which wording the participant saw                                                                            |
+| `answers`              | The answers                                                                                                  |
+
+Your server must also:
 
 - save it **once**. If the same `idempotencyKey` arrives again with the same
   answers (a retry after a lost connection), return the original receipt;
 - refuse it with `conflict` if the check-in is not open or already answered;
+- refuse it with `conflict` if `studyDay`, `slot` or `scheduledAt` do not
+  match that check-in in your schedule. If your check-in IDs are reused while
+  day 1 waits for a first answer (`day1-slot2` on Monday, then on Tuesday),
+  this stops Monday's answers being saved to Tuesday;
 - check that every answer is one of that question's options.
 
 **Receipt**: `{ "id": "…", "completedAt": "2026-10-06T13:12:40-04:00" }`.

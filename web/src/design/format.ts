@@ -75,6 +75,11 @@ function nextStepText(study: Study): string | undefined {
   return day < totalDays ? 'No more check-ins today' : undefined;
 }
 
+/** The device's time zone name, e.g. "America/Toronto". */
+export function deviceTimeZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
 /** Random ID, also in non-HTTPS development pages where randomUUID is missing. */
 export function randomId(): string {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();

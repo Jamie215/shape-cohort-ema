@@ -61,6 +61,16 @@ export interface Questionnaire {
 export type Answers = Record<string, string>;
 export interface Submission {
   checkInId: string;
+  /** The study day the check-in belongs to, 1 to totalDays. */
+  studyDay: number;
+  slot: Slot;
+  /** When the check-in was scheduled to open, as the server sent it. */
+  scheduledAt: string;
+  /**
+   * The device's time zone, e.g. "America/Toronto", so analysis can work out
+   * local time. When it was completed is the server's to record (Receipt).
+   */
+  timeZone: string;
   questionnaireVersion: string;
   answers: Answers;
   idempotencyKey: string;

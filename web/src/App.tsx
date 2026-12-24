@@ -41,7 +41,11 @@ function Stages() {
   switch (stage.name) {
     case 'questionnaire':
       return (
-        <QuestionnaireScreen key={stage.checkIn.id} checkIn={stage.checkIn} />
+        <QuestionnaireScreen
+          key={stage.checkIn.id}
+          checkIn={stage.checkIn}
+          studyDay={stage.studyDay}
+        />
       );
     case 'confirmation':
       return <ConfirmationScreen checkIn={stage.checkIn} />;

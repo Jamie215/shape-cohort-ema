@@ -207,7 +207,15 @@ export function createConfigApi(
       }
       const at = now();
       const checkIn = findCheckIn(submission.checkInId, at);
-      if (!checkIn || statusAt(checkIn, at, completedSet()) !== 'available')
+      if (
+        !checkIn ||
+        statusAt(checkIn, at, completedSet()) !== 'available' ||
+        // The same ID can mean a later date while day 1 is still waiting for
+        // a first answer, so the study day and time must match as well.
+        submission.studyDay !== checkIn.day ||
+        submission.slot !== checkIn.slot ||
+        Date.parse(submission.scheduledAt) !== checkIn.opensAt.getTime()
+      )
         throw new AppError('conflict', 'This check-in is no longer available.');
       if (config.simulate?.submitError)
         throw new AppError(

@@ -28,6 +28,10 @@ export const allAnswers = Object.fromEntries(
 
 export const submission: Submission = {
   checkInId: 'day3-slot2',
+  studyDay: 3,
+  slot: 2,
+  scheduledAt: '2026-10-06T17:00:00.000Z', // 13:00 in Toronto
+  timeZone: 'America/Toronto',
   questionnaireVersion: demoQuestionnaire.version,
   answers: allAnswers,
   idempotencyKey: 'attempt-1',

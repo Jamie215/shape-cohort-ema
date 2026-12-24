@@ -343,6 +343,11 @@ describe('questionnaire', () => {
     expect(api.submit).toHaveBeenCalledWith(
       expect.objectContaining({
         checkInId: 'day3-slot2',
+        // The study day and time, for analysis.
+        studyDay: 3,
+        slot: 2,
+        scheduledAt: '2026-10-06T17:00:00.000Z',
+        timeZone: 'America/Toronto',
         answers: expect.objectContaining({
           pain: 'Mild pain',
           impact: 'A little',
@@ -381,9 +386,8 @@ describe('questionnaire', () => {
     expect(screen.getByRole('radio', { name: 'Not at all' })).toBeChecked();
     await user.click(screen.getByRole('button', { name: 'Submit check-in' }));
     await waitFor(() => expect(submit).toHaveBeenCalledTimes(2));
-    expect(submit.mock.calls[0]![0].idempotencyKey).toBe(
-      submit.mock.calls[1]![0].idempotencyKey,
-    );
+    // The whole submission is the same, so the server can recognise it.
+    expect(submit.mock.calls[1]![0]).toEqual(submit.mock.calls[0]![0]);
   });
 
   test('leaving with answers asks first, and the page warns before closing', async () => {

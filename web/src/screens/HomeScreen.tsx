@@ -108,7 +108,11 @@ export function HomeScreen() {
                     checkIn={c}
                     dayStart={state.data.checkIns[0]?.scheduledAt}
                     onStart={() =>
-                      navigate({ name: 'questionnaire', checkIn: c })
+                      navigate({
+                        name: 'questionnaire',
+                        checkIn: c,
+                        studyDay: state.data.day,
+                      })
                     }
                   />
                 ))}

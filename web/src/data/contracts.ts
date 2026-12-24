@@ -28,7 +28,9 @@ export interface EmaApi {
   /** Questions for one check-in. Reject with 'conflict' if it is not open. */
   getQuestionnaire(checkInId: string): Promise<Questionnaire>;
   /**
-   * Save answers. Must be idempotent: the same idempotencyKey with the same
+   * Save answers together with their study day, slot, scheduled time and time
+   * zone, which the analysis needs. Reject with 'conflict' if those do not
+   * match the check-in, or it is not open. Must be idempotent: the same idempotencyKey with the same
    * answers returns the original receipt, so a retry after a lost response
    * never creates a duplicate.
    */

@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp, useResource } from '../application/AppProvider';
 import { useRouter } from '../application/router';
-import { AppError, Answers, CheckIn, errorMessage } from '../domain/models';
+import {
+  AppError,
+  Answers,
+  CheckIn,
+  Submission,
+  errorMessage,
+} from '../domain/models';
 import { stepComplete, validateSubmission } from '../domain/validation';
 import {
   Button,
@@ -13,9 +19,15 @@ import {
 } from '../design/components';
 import { ConfirmDialog } from '../design/ConfirmDialog';
 import { Icon } from '../design/Icon';
-import { randomId, slotLabel } from '../design/format';
+import { deviceTimeZone, randomId, slotLabel } from '../design/format';
 
-export function QuestionnaireScreen({ checkIn }: { checkIn: CheckIn }) {
+export function QuestionnaireScreen({
+  checkIn,
+  studyDay,
+}: {
+  checkIn: CheckIn;
+  studyDay: number;
+}) {
   const { api, expire } = useApp();
   const { navigate } = useRouter();
   const load = useCallback(
@@ -30,9 +42,9 @@ export function QuestionnaireScreen({ checkIn }: { checkIn: CheckIn }) {
   const [status, setStatus] = useState('');
   const [confirmLeave, setConfirmLeave] = useState(false);
   const pending = useRef(false);
-  const retry = useRef<{ fingerprint: string; key: string } | undefined>(
-    undefined,
-  );
+  const retry = useRef<
+    { fingerprint: string; submission: Submission } | undefined
+  >(undefined);
   const unsaved = Object.keys(answers).length > 0;
 
   // Warn before the page is closed or reloaded with answers not yet saved.
@@ -75,17 +87,24 @@ export function QuestionnaireScreen({ checkIn }: { checkIn: CheckIn }) {
     setError(undefined);
     try {
       validateSubmission(state.data, answers);
-      // Reuse the key while the answers are unchanged, so a retry after a
-      // lost response cannot save the check-in twice.
+      // Send the same submission while the answers are unchanged, so a retry
+      // after a lost response cannot save the check-in twice.
       const fingerprint = JSON.stringify(answers);
       if (retry.current?.fingerprint !== fingerprint)
-        retry.current = { fingerprint, key: randomId() };
-      const receipt = await api.submit({
-        checkInId: checkIn.id,
-        questionnaireVersion: state.data.version,
-        answers,
-        idempotencyKey: retry.current.key,
-      });
+        retry.current = {
+          fingerprint,
+          submission: {
+            checkInId: checkIn.id,
+            studyDay,
+            slot: checkIn.slot,
+            scheduledAt: checkIn.scheduledAt,
+            timeZone: deviceTimeZone(),
+            questionnaireVersion: state.data.version,
+            answers,
+            idempotencyKey: randomId(),
+          },
+        };
+      const receipt = await api.submit(retry.current.submission);
       pending.current = false;
       navigate({ name: 'confirmation', checkIn, receipt });
       return;
