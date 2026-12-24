@@ -1,0 +1,15 @@
+{
+  "description": "The burst could start two days ago, but nothing is answered yet, so today is still day 1.",
+  "participant": {
+    "id": "test-robin",
+    "firstName": "Robin",
+    "email": "robin@example.com",
+    "reminders": true
+  },
+  "burst": {
+    "id": "test-burst-unanswered",
+    "totalDays": 7,
+    "startDaysAgo": 2
+  },
+  "completed": []
+}
