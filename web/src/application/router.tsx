@@ -17,7 +17,7 @@ export type Stage =
   | { name: 'home' }
   | { name: 'profile' }
   | { name: 'guide' }
-  | { name: 'questionnaire'; checkIn: CheckIn }
+  | { name: 'questionnaire'; checkIn: CheckIn; studyDay: number }
   | { name: 'confirmation'; checkIn: CheckIn; receipt: Receipt };
 
 interface RouterValue {

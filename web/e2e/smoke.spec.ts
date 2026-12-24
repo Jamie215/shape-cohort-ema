@@ -21,6 +21,32 @@ test.afterEach(async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
+/** Answers every question, up to the last step's Submit button. */
+async function answerAll(page: Page) {
+  const steps = [
+    ['Mild pain', 'Hands'],
+    ['Good', 'Walking'],
+    ['Good', 'A little'],
+  ];
+  for (const [i, [first, second]] of steps.entries()) {
+    await page.getByRole('radio', { name: first, exact: true }).check();
+    await page.getByRole('radio', { name: second, exact: true }).check();
+    const last = i === steps.length - 1;
+    const next = page.getByRole('button', {
+      name: last ? 'Submit check-in' : 'Continue',
+    });
+    // The footer buttons stay reachable on a small screen.
+    await expect(next).toBeInViewport();
+    if (!last) await next.click();
+  }
+}
+
+/** Opens a configuration on a clock that the test can move forward. */
+async function openAt(page: Page, config: string, now: string) {
+  await page.clock.install({ time: new Date(now) });
+  await page.goto(`/e2e/host.html?config=${config}`);
+}
+
 test('complete a check-in, then change check-in times', async ({ page }) => {
   await page.goto(at('test-account', '2026-10-06T13:30'));
   await expect(page.getByText('Day 3 of 7')).toBeVisible();
@@ -31,21 +57,8 @@ test('complete a check-in, then change check-in times', async ({ page }) => {
   );
 
   await page.getByRole('button', { name: /Start second check-in/ }).click();
-  const steps = [
-    ['Mild pain', 'Hands'],
-    ['Good', 'Walking'],
-    ['Good', 'A little'],
-  ];
-  for (const [i, [first, second]] of steps.entries()) {
-    await page.getByRole('radio', { name: first, exact: true }).check();
-    await page.getByRole('radio', { name: second, exact: true }).check();
-    const next = page.getByRole('button', {
-      name: i === steps.length - 1 ? 'Submit check-in' : 'Continue',
-    });
-    // The footer buttons stay reachable on a small screen.
-    await expect(next).toBeInViewport();
-    await next.click();
-  }
+  await answerAll(page);
+  await page.getByRole('button', { name: 'Submit check-in' }).click();
   await expect(page.getByText('Check-in complete!')).toBeVisible();
   await page.getByRole('button', { name: 'Back to Home' }).click();
   await expect(page.getByText('6 of 21 check-ins this burst')).toBeVisible();
@@ -59,6 +72,40 @@ test('complete a check-in, then change check-in times', async ({ page }) => {
   await page.getByRole('button', { name: 'Home' }).click();
   await expect(page.getByText('9:00 PM', { exact: true })).toBeVisible();
   await expect(page.getByText('Next: third check-in at 9:00 PM')).toBeVisible();
+});
+
+test('the burst starts on the day of the first completed check-in', async ({
+  page,
+}) => {
+  // Two days have passed without an answer, and it is still day 1.
+  await openAt(page, 'burst-unanswered', '2026-10-06T13:30');
+  await expect(page.getByText('Day 1 of 7')).toBeVisible();
+  await page.getByRole('button', { name: /Start second check-in/ }).click();
+  await answerAll(page);
+  await page.getByRole('button', { name: 'Submit check-in' }).click();
+  await page.getByRole('button', { name: 'Back to Home' }).click();
+  await expect(page.getByText('1 of 21 check-ins this burst')).toBeVisible();
+  // Home moves on by itself: next morning is day 2, first check-in open.
+  await page.clock.runFor('19:00:00');
+  await expect(page.getByText('Day 2 of 7')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /Start first check-in/ }),
+  ).toBeVisible();
+});
+
+test('a check-in that closes while answering leads back to Home', async ({
+  page,
+}) => {
+  await openAt(page, 'test-account', '2026-10-06T19:50');
+  await page.getByRole('button', { name: /Start second check-in/ }).click();
+  await answerAll(page);
+  await page.clock.runFor('06:00'); // 19:56: it closed at 19:55
+  await page.getByRole('button', { name: 'Submit check-in' }).click();
+  await expect(page.getByRole('alert')).toContainText('were not saved');
+  const home = page.getByRole('button', { name: 'Back to Home' });
+  await expect(home).toBeInViewport();
+  await home.click();
+  await expect(page.getByText('Next: third check-in at 8:00 PM')).toBeVisible();
 });
 
 test('overnight schedule shows the next calendar day', async ({ page }) => {

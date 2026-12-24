@@ -44,8 +44,9 @@ If your portal uses React, you can render `<ShapeEmaApp api={…} />` from
 
 Good to know:
 
-- The app does **not** change the page address and adds no global styles or
-  listeners, so it will not interfere with your routing.
+- The app does **not** change the page address and adds no global styles. It
+  only listens for the participant returning to the page (to refresh Home)
+  and for leaving with unsaved answers, so it will not interfere with your routing.
 - It is designed for phones first (360 px wide and up) and caps its content
   at 480 px on larger screens. Your page needs a mobile viewport tag:
   `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`.
@@ -68,6 +69,11 @@ Good to know:
   does not change while scrolling, so nothing jumps. Use `auto` to switch the
   minimum off.
 
+- The app is always part of your portal, never a separate app. Participants
+  may add your portal to their phone's Home Screen and open it from that
+  icon. The icon and the web app manifest (the small file that describes it)
+  are yours. Reopening from the icon can bring back an old page, so the app
+  asks for fresh check-ins each time the participant returns.
 - `unmount()` removes it, if your page stays loaded while the participant
   moves elsewhere.
 
@@ -76,14 +82,14 @@ Good to know:
 The adapter is an object with six functions. Each returns a promise. The
 full definition, with comments, is `EmaApi` in `src/data/contracts.ts`.
 
-| Function                      | When the app calls it                    | Return                                  |
-| ----------------------------- | ---------------------------------------- | --------------------------------------- |
-| `getParticipant()`            | On start                                 | `Participant`                           |
-| `getStudy()`                  | Each time Home or the confirmation opens | `Study`: today's check-ins and progress |
-| `getQuestionnaire(checkInId)` | When a check-in is started               | `Questionnaire`                         |
-| `submit(submission)`          | When answers are submitted               | `Receipt`                               |
-| `setReminders(enabled)`       | When the Reminders switch changes        | The updated `Participant`               |
-| `setCheckInTimes(times)`      | When new times are saved                 | The updated `Participant`               |
+| Function                      | When the app calls it                                                                                                  | Return                                  |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `getParticipant()`            | On start                                                                                                               | `Participant`                           |
+| `getStudy()`                  | Each time Home or the confirmation opens, when a check-in opens or closes, and when the participant returns to the app | `Study`: today's check-ins and progress |
+| `getQuestionnaire(checkInId)` | When a check-in is started                                                                                             | `Questionnaire`                         |
+| `submit(submission)`          | When answers are submitted                                                                                             | `Receipt`                               |
+| `setReminders(enabled)`       | When the Reminders switch changes                                                                                      | The updated `Participant`               |
+| `setCheckInTimes(times)`      | When new times are saved                                                                                               | The updated `Participant`               |
 
 Sign-in is yours. The adapter calls your API with your own session, for
 example a cookie the browser sends automatically. There is no token in the
@@ -107,14 +113,15 @@ a clear message in the browser console, instead of a broken screen.
 
 Throw `AppError` (exported by `shape-ema.js`) with one of these codes:
 
-| Code         | Meaning                                      | What the participant sees                               |
-| ------------ | -------------------------------------------- | ------------------------------------------------------- |
-| `auth`       | The EmPOWER session has ended                | "Your session has ended…"; `onSessionExpired` runs once |
-| `conflict`   | Check-in no longer open, or already answered | Your message, kept on the screen                        |
-| `network`    | Anything temporary                           | Your message, with "Try again"                          |
-| `validation` | The request was refused as invalid           | Your message                                            |
+| Code         | Meaning                                      | What the participant sees                                                |
+| ------------ | -------------------------------------------- | ------------------------------------------------------------------------ |
+| `auth`       | The EmPOWER session has ended                | "Your session has ended…"; `onSessionExpired` runs once                  |
+| `conflict`   | Check-in no longer open, or already answered | Your message, that the answers were not saved, and a button back to Home |
+| `network`    | Anything temporary                           | Your message, with "Try again"                                           |
+| `validation` | The request was refused as invalid           | Your message                                                             |
 
-Any other error shows "Something went wrong. Please try again." Never put
+Any other error shows "Something went wrong. Please try again." Write each `conflict`
+message as a full sentence. Never put
 server details in messages: participants see them.
 
 ## 3. The data
@@ -138,6 +145,10 @@ TypeScript definitions are in `src/domain/models.ts`.
 for the first, second and third check-in. They may cross midnight, for
 example 22:00, 02:00, 08:00 for someone on night shifts. If you leave the
 field out, the app shows 08:00, 13:00 and 20:00.
+
+Check the minimum gap between times only when a participant **saves** new
+times. The app accepts times that were saved earlier even if they are closer
+together, so a later change to the minimum gap never locks anyone out.
 
 **Study**: the current burst, as of now.
 
@@ -184,17 +195,40 @@ the approved study instrument.
 ```json
 {
   "checkInId": "day3-slot2",
+  "studyDay": 3,
+  "slot": 2,
+  "scheduledAt": "2026-10-06T13:00:00-04:00",
+  "timeZone": "America/Toronto",
   "questionnaireVersion": "demo-v1",
   "answers": { "pain": "Mild pain", "location": "Hands" },
   "idempotencyKey": "5f0c…"
 }
 ```
 
-Your server must:
+`studyDay`, `slot` and `scheduledAt` repeat what you sent for this check-in.
+`timeZone` is the phone's time zone.
+
+The analysis needs these stored with **every** saved check-in:
+
+| Store                  | Why                                                                                                          |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Participant            | Whose answers they are                                                                                       |
+| `studyDay` and `slot`  | Which of the 21 check-ins it is. The calendar date is not enough: an overnight study day covers two dates    |
+| `scheduledAt`          | When it was due                                                                                              |
+| Time completed         | When it was answered. Use **your server's** clock, as a phone's can be wrong, and return it as `completedAt` |
+| `timeZone`             | To work out the local time and date                                                                          |
+| `questionnaireVersion` | Which wording the participant saw                                                                            |
+| `answers`              | The answers                                                                                                  |
+
+Your server must also:
 
 - save it **once**. If the same `idempotencyKey` arrives again with the same
   answers (a retry after a lost connection), return the original receipt;
 - refuse it with `conflict` if the check-in is not open or already answered;
+- refuse it with `conflict` if `studyDay`, `slot` or `scheduledAt` do not
+  match that check-in in your schedule. If your check-in IDs are reused while
+  day 1 waits for a first answer (`day1-slot2` on Monday, then on Tuesday),
+  this stops Monday's answers being saved to Tuesday;
 - check that every answer is one of that question's options.
 
 **Receipt**: `{ "id": "…", "completedAt": "2026-10-06T13:12:40-04:00" }`.
@@ -208,11 +242,16 @@ daylight-saving changes in `tests/schedule.test.ts`. If your backend runs
 JavaScript or TypeScript you can reuse that file; otherwise it documents the
 expected behaviour:
 
+- The burst starts at the participant's **first completed check-in**. The
+  study day of that check-in is day 1, and check-ins skipped earlier that day
+  are missed. Until then, send day 1: if a day's last check-in closes with
+  nothing answered, day 1 moves to the next date. So nobody loses study days
+  before they begin. `startWhenAnswered` in `schedule.ts` does this.
 - A study day starts at its first check-in. Later check-ins whose time is
   earlier on the clock fall on the next calendar date.
 - A check-in closes 5 minutes before the next check-in of the same study
   day opens. The third check-in of a day is open for 2 hours. Late answers
-  are not accepted.
+  are not accepted: a check-in that closes without an answer is `missed`.
 - A check-in that has already opened keeps its closing time, even if the
   participant then changes the time of the next one.
 - The current day is the first day whose last check-in has not closed yet.
@@ -321,5 +360,8 @@ If your portal sets a Content Security Policy, the app needs:
    added to an iPhone Home Screen (web app manifest)?
 5. Do you set a Content Security Policy? Which of the needs above are a
    problem?
-6. How tall are the portal's header and footer around the app on phones, and
+6. When a participant opens the portal from a Home Screen icon, are they still
+   signed in? On iPhone the icon can keep its own sign-in, separate from
+   Safari. After signing in again, do they come back to the check-ins page?
+7. How tall are the portal's header and footer around the app on phones, and
    are any of them fixed to the screen? That sets `--se-min-height`.

@@ -87,6 +87,26 @@ describe('validation boundaries', () => {
     ).toBe(false);
   });
 
+  test('saved times closer than the minimum gap still load', () => {
+    // The gap is checked when times are saved. Checking it again on load
+    // would lock people out if the study later raises the minimum.
+    const person = {
+      id: '1',
+      firstName: 'Alex',
+      email: 'a@example.com',
+      reminders: true,
+    };
+    const load = (checkInTimes: object) =>
+      isParticipant({ ...person, checkInTimes });
+    expect(load({ 1: '08:00', 2: '09:00', 3: '20:00' })).toBe(true);
+    expect(load({ 1: '22:00', 2: '22:30', 3: '08:00' })).toBe(true);
+    // Still refused: out of order, repeated or malformed times.
+    expect(load({ 1: '14:00', 2: '13:00', 3: '20:00' })).toBe(false);
+    expect(load({ 1: '08:00', 2: '08:00', 3: '20:00' })).toBe(false);
+    expect(load({ 1: '24:00', 2: '13:00', 3: '20:00' })).toBe(false);
+    expect(load({ 1: '08:00', 2: '13:00' })).toBe(false);
+  });
+
   test('decode shows a safe message and logs field names only', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(() => decode({ day: -1, secret: 'x' }, checkStudy)).toThrow(

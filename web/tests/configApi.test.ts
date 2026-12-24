@@ -63,7 +63,8 @@ describe('reading', () => {
     const openNow = {
       ...testConfig,
       burst: { id: 'b', totalDays: 7, startDaysAgo: 2, opensNow: true },
-      completed: [],
+      // One answer on day 1: a burst only reaches day 3 once it has started.
+      completed: ['day1-slot1'],
     };
     const statusesAt = async (time: string) => {
       const a = createConfigApi(openNow, { now: clock(time) });
@@ -95,6 +96,8 @@ describe('reading', () => {
       await createConfigApi(openNow, options).submit({
         ...submission,
         checkInId: 'day3-slot1',
+        slot: 1,
+        scheduledAt: '2026-10-06T12:50:00.000Z', // 08:50 in Toronto
       });
       const later = { storage, now: clock('2026-10-06T10:00') };
       const reloaded = createConfigApi(openNow, later);
@@ -156,6 +159,45 @@ describe('writing', () => {
     ).rejects.toMatchObject({ code: 'conflict' });
   });
 
+  test('refuses answers whose study day or time do not match the check-in', async () => {
+    const a = api();
+    for (const wrong of [
+      { studyDay: 2 },
+      { slot: 1 as const },
+      { scheduledAt: '2026-10-05T17:00:00.000Z' },
+    ])
+      await expect(a.submit({ ...submission, ...wrong })).rejects.toMatchObject(
+        { code: 'conflict' },
+      );
+    // The same moment written with another UTC offset does match.
+    await a.submit({
+      ...submission,
+      scheduledAt: '2026-10-06T13:00:00-04:00',
+    });
+    expect((await a.getStudy()).completedInBurst).toBe(5);
+  });
+
+  test('answers left open overnight are not saved to the next day 1', async () => {
+    // Before the burst starts, the check-in ID "day1-slot2" is used again
+    // each day, so only its scheduled time tells the days apart.
+    let time = '2026-10-05T13:30';
+    const a = createConfigApi(
+      { ...testConfig, completed: [] },
+      { now: () => new Date(time) },
+    );
+    const old = (await a.getStudy()).checkIns[1]!;
+    time = '2026-10-06T13:30';
+    await expect(
+      a.submit({
+        ...submission,
+        checkInId: old.id,
+        studyDay: 1,
+        scheduledAt: old.scheduledAt,
+      }),
+    ).rejects.toMatchObject({ code: 'conflict' });
+    expect((await a.getStudy()).completedInBurst).toBe(0);
+  });
+
   test('a failed submission leaves the check-in open', async () => {
     const a = createConfigApi(
       { ...testConfig, simulate: { latencyMs: 0, submitError: true } },
@@ -171,6 +213,10 @@ describe('writing', () => {
     const a = api();
     await expect(
       a.setCheckInTimes({ 1: '25:00', 2: '13:00', 3: '20:00' }),
+    ).rejects.toMatchObject({ code: 'validation' });
+    // Closer together than the minimum gap.
+    await expect(
+      a.setCheckInTimes({ 1: '08:00', 2: '09:00', 3: '20:00' }),
     ).rejects.toMatchObject({ code: 'validation' });
     const times = { 1: '09:00', 2: '14:30', 3: '21:00' } as const;
     expect((await a.setCheckInTimes(times)).checkInTimes).toEqual(times);
@@ -197,6 +243,55 @@ describe('writing', () => {
       'Thu Oct 08 2026 22:00',
       'Fri Oct 09 2026 02:00',
       'Fri Oct 09 2026 08:00',
+    ]);
+  });
+
+  test('the burst starts at the first completed check-in', async () => {
+    // Set to start on 4 October, but nobody has answered by the 6th.
+    let time = '2026-10-06T13:30';
+    const storage = memoryStorage();
+    const make = () =>
+      createConfigApi(
+        { ...testConfig, completed: [] },
+        { now: () => new Date(time), storage },
+      );
+    const a = make();
+    const before = await a.getStudy();
+    expect(before.day).toBe(1);
+    expect(before.checkIns.map((c) => c.status)).toEqual([
+      'missed',
+      'available',
+      'upcoming',
+    ]);
+    await a.submit({
+      ...submission,
+      checkInId: 'day1-slot2',
+      studyDay: 1,
+    });
+    // Day 1 is now locked to 6 October, also after a reload.
+    time = '2026-10-07T09:00';
+    for (const api of [a, make()]) {
+      const study = await api.getStudy();
+      expect([study.day, study.completedInBurst]).toEqual([2, 1]);
+    }
+    time = '2026-10-12T21:00';
+    expect((await a.getStudy()).day).toBe(7);
+  });
+
+  test('times saved before the burst starts apply after unanswered days', async () => {
+    let time = '2026-10-04T13:30';
+    const a = createConfigApi(
+      { ...testConfig, completed: [] },
+      { now: () => new Date(time) },
+    );
+    await a.setCheckInTimes({ 1: '09:00', 2: '14:00', 3: '21:00' });
+    time = '2026-10-06T07:00';
+    const study = await a.getStudy();
+    expect(study.day).toBe(1);
+    expect(study.checkIns.map((c) => localClockTime(c.scheduledAt))).toEqual([
+      '09:00',
+      '14:00',
+      '21:00',
     ]);
   });
 
