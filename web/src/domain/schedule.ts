@@ -12,7 +12,11 @@ import { StudyProtocol, provisionalProtocol } from './protocol';
  * occurrence.
  */
 export interface BurstPlan {
-  /** Day 1 of the burst as a local calendar date, YYYY-MM-DD. */
+  /**
+   * Day 1 of the burst as a local calendar date, YYYY-MM-DD. Until the first
+   * check-in is completed this is only the earliest day 1 can be; see
+   * startWhenAnswered.
+   */
   startDate: string;
   totalDays: number;
   times: CheckInTimes;
@@ -141,6 +145,39 @@ export function statusAt(
   return 'missed';
 }
 
+/** When a study day ends: its last check-in closes (or opens, if none close). */
+function dayEnd(plan: BurstPlan, day: number, protocol: StudyProtocol): number {
+  return Math.max(
+    ...scheduleDay(plan, day, protocol).map((c) =>
+      (c.closesAt ?? c.opensAt).getTime(),
+    ),
+  );
+}
+
+/**
+ * The plan with day 1 on the right date. A burst starts at the first
+ * completed check-in (protocol.burstStart): while nothing is completed, a
+ * day that ends without an answer does not count, and day 1 moves to the
+ * next date. The first completed check-in locks day 1 to its study day, and
+ * check-ins skipped earlier that day are missed.
+ */
+export function startWhenAnswered(
+  plan: BurstPlan,
+  now: Date,
+  completed: ReadonlySet<string>,
+  protocol: StudyProtocol = provisionalProtocol,
+): BurstPlan {
+  let current = plan;
+  while (completed.size === 0 && now.getTime() >= dayEnd(current, 1, protocol))
+    // Fixed times belong to the day that just ended, so they are dropped.
+    current = {
+      startDate: addDays(current.startDate, 1),
+      totalDays: current.totalDays,
+      times: current.times,
+    };
+  return current;
+}
+
 /**
  * The study day to show: the first day whose last check-in is still to come
  * or still open. Before the burst starts this is day 1; after it ends, the
@@ -152,14 +189,8 @@ export function currentDay(
   now: Date,
   protocol: StudyProtocol = provisionalProtocol,
 ): number {
-  for (let day = 1; day <= plan.totalDays; day++) {
-    const last = Math.max(
-      ...scheduleDay(plan, day, protocol).map((c) =>
-        (c.closesAt ?? c.opensAt).getTime(),
-      ),
-    );
-    if (now.getTime() < last) return day;
-  }
+  for (let day = 1; day <= plan.totalDays; day++)
+    if (now.getTime() < dayEnd(plan, day, protocol)) return day;
   return plan.totalDays;
 }
 

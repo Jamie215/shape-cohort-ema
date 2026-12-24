@@ -20,6 +20,7 @@ import {
   localDate,
   scheduleBurst,
   scheduleDay,
+  startWhenAnswered,
   statusAt,
   toCheckIn,
 } from '../domain/schedule';
@@ -141,8 +142,11 @@ export function createConfigApi(
     new Promise<void>((resolve) => setTimeout(resolve, latency));
   const completedSet = () => new Set(Object.keys(state.completed));
   const participant = () => structuredClone(state.participant);
-  function findCheckIn(id: string) {
-    return scheduleBurst(state.plan, protocol).find((c) => c.id === id);
+  /** The plan as of a moment: day 1 waits for the first completed check-in. */
+  const planAt = (at: Date) =>
+    startWhenAnswered(state.plan, at, completedSet(), protocol);
+  function findCheckIn(id: string, at: Date) {
+    return scheduleBurst(planAt(at), protocol).find((c) => c.id === id);
   }
 
   return {
@@ -162,22 +166,24 @@ export function createConfigApi(
           'Study data could not be loaded. Please try again.',
         );
       const at = now();
-      const day = currentDay(state.plan, at, protocol);
+      const plan = planAt(at);
+      const day = currentDay(plan, at, protocol);
       const done = completedSet();
       return {
         id: config.burst.id,
         day,
-        totalDays: state.plan.totalDays,
+        totalDays: plan.totalDays,
         completedInBurst: done.size,
-        checkIns: scheduleDay(state.plan, day, protocol).map((c) =>
+        checkIns: scheduleDay(plan, day, protocol).map((c) =>
           toCheckIn(c, at, done),
         ),
       };
     },
     async getQuestionnaire(checkInId) {
       await wait();
-      const checkIn = findCheckIn(checkInId);
-      if (!checkIn || statusAt(checkIn, now(), completedSet()) !== 'available')
+      const at = now();
+      const checkIn = findCheckIn(checkInId, at);
+      if (!checkIn || statusAt(checkIn, at, completedSet()) !== 'available')
         throw new AppError('conflict', 'This check-in is not available.');
       return structuredClone(questionnaire);
     },
@@ -199,8 +205,9 @@ export function createConfigApi(
           );
         return { ...existing.receipt };
       }
-      const checkIn = findCheckIn(submission.checkInId);
-      if (!checkIn || statusAt(checkIn, now(), completedSet()) !== 'available')
+      const at = now();
+      const checkIn = findCheckIn(submission.checkInId, at);
+      if (!checkIn || statusAt(checkIn, at, completedSet()) !== 'available')
         throw new AppError('conflict', 'This check-in is no longer available.');
       if (config.simulate?.submitError)
         throw new AppError(
@@ -209,14 +216,16 @@ export function createConfigApi(
         );
       const receipt: Receipt = {
         id: `receipt-${submission.idempotencyKey}`,
-        completedAt: now().toISOString(),
+        completedAt: at.toISOString(),
       };
+      const plan = planAt(at);
       state = {
         ...state,
+        // Saving this plan locks day 1 once the first check-in is completed.
         plan: {
-          ...state.plan,
+          ...plan,
           fixed: {
-            ...state.plan.fixed,
+            ...plan.fixed,
             [checkIn.id]: checkIn.opensAt.toISOString(),
           },
         },
@@ -233,12 +242,14 @@ export function createConfigApi(
       await wait();
       if (!validCheckInTimes(times, protocol))
         throw new AppError('validation', checkInTimesRule(protocol));
+      const at = now();
+      const plan = planAt(at);
       state = {
         ...state,
         plan: {
-          ...state.plan,
+          ...plan,
           times: { ...times },
-          ...fixOpenedCheckIns(state.plan, now(), completedSet(), protocol),
+          ...fixOpenedCheckIns(plan, at, completedSet(), protocol),
         },
         participant: { ...state.participant, checkInTimes: { ...times } },
       };

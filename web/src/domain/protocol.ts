@@ -11,7 +11,11 @@ import { SLOTS } from './models';
 export interface StudyProtocol {
   /** Length of one burst, in days. */
   burstLengthDays: number;
-  /** When day 1 of a burst begins. */
+  /**
+   * When day 1 of a burst begins: the study day of the first completed
+   * check-in. Days before it without an answer do not count; check-ins
+   * skipped earlier on day 1 are missed.
+   */
   burstStart: 'first-completed-check-in';
   /**
    * A check-in closes this many minutes before the next one in the same

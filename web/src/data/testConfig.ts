@@ -16,6 +16,8 @@ export interface TestConfig {
   burst: {
     id: string;
     totalDays: number;
+    // With no completed check-ins, day 1 below is the earliest it can be: it
+    // moves on until a check-in is completed (see startWhenAnswered).
     /** Day 1 as a fixed local date, YYYY-MM-DD. */
     startDate?: string;
     /**

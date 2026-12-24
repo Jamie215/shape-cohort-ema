@@ -23,6 +23,10 @@ export function GuideScreen() {
         Home. Each check-in stays open until 5 minutes before the next one, and
         the third stays open for two hours.
       </p>
+      <p>
+        Your seven days begin on the day you complete your first check-in. Once
+        a check-in closes, it can no longer be answered and counts as missed.
+      </p>
       <h3 className="se-subtitle">Complete your check-in</h3>
       <p>
         Choose an answer to each question, then tap Continue. You can go back to

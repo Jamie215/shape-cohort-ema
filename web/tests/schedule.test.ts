@@ -8,6 +8,7 @@ import {
   fixOpenedCheckIns,
   scheduleBurst,
   scheduleDay,
+  startWhenAnswered,
   statusAt,
 } from '../src/domain/schedule';
 import { provisionalProtocol } from '../src/domain/protocol';
@@ -196,5 +197,108 @@ describe('status and current day', () => {
     const day3 = scheduleDay(moved, 3).map((c) => localClockTime(c.closesAt!));
     // The second still closes at 19:55, not 15:55; the third has moved.
     expect(day3).toEqual(['12:55', '19:55', '18:00']);
+  });
+});
+
+describe('the burst starts at the first completed check-in', () => {
+  const at = (local: string) => new Date(local);
+  const none = new Set<string>();
+  const start = (plan: BurstPlan, now: string, completed = none) =>
+    startWhenAnswered(plan, at(now), completed).startDate;
+
+  test('day 1 waits: a day with no answers does not use up a study day', () => {
+    // Day 1 (4 October) stays until its last check-in closes at 22:00.
+    expect(start(daytime, '2026-10-04T21:59')).toBe('2026-10-04');
+    expect(start(daytime, '2026-10-04T22:00')).toBe('2026-10-05');
+    expect(start(daytime, '2026-10-20T13:30')).toBe('2026-10-20');
+    const moved = startWhenAnswered(daytime, at('2026-10-20T13:30'), none);
+    expect(currentDay(moved, at('2026-10-20T13:30'))).toBe(1);
+    // Still seven full study days from the new start.
+    const burst = scheduleBurst(moved);
+    expect(burst).toHaveLength(21);
+    expect(burst.at(-1)!.opensAt.toDateString()).toBe('Mon Oct 26 2026');
+  });
+
+  test('before the earliest start date, nothing moves', () => {
+    expect(start(daytime, '2026-09-01T12:00')).toBe('2026-10-04');
+  });
+
+  test.each([1, 2, 3] as const)(
+    'an answer to check-in %i makes that day day 1',
+    (slot) => {
+      const moved = startWhenAnswered(daytime, at('2026-10-06T07:00'), none);
+      const done = new Set([`day1-slot${slot}`]);
+      const later = at('2026-10-07T09:00');
+      expect(startWhenAnswered(moved, later, done)).toEqual(moved);
+      expect(moved.startDate).toBe('2026-10-06');
+      expect(currentDay(moved, later)).toBe(2);
+      // Check-ins skipped earlier on day 1 count as missed.
+      expect(
+        scheduleDay(moved, 1).map((c) => statusAt(c, later, done)),
+      ).toEqual([1, 2, 3].map((n) => (n === slot ? 'completed' : 'missed')));
+    },
+  );
+
+  test('overnight: moves on only after the morning check-in closes', () => {
+    // Day 1 = 22:00 Sun, 02:00 Mon, 08:00 Mon (open until 10:00).
+    expect(start(overnight, '2026-10-05T09:59')).toBe('2026-10-04');
+    expect(start(overnight, '2026-10-05T10:00')).toBe('2026-10-05');
+  });
+
+  test('a last check-in at midnight closes on the next calendar date', () => {
+    const plan = { ...daytime, times: { 1: '12:00', 2: '18:00', 3: '00:00' } };
+    expect(start(plan, '2026-10-05T01:59')).toBe('2026-10-04');
+    expect(start(plan, '2026-10-05T02:00')).toBe('2026-10-05');
+  });
+
+  test('moves across month and year ends', () => {
+    const plan = { ...daytime, startDate: '2026-12-30' };
+    expect(start(plan, '2026-12-31T23:00')).toBe('2027-01-01');
+    expect(start(daytime, '2026-10-31T23:00')).toBe('2026-11-01');
+  });
+
+  test('moves across both daylight-saving changes', () => {
+    // Spring: 02:30 does not exist on 14 March 2027, so the last check-in
+    // opens at 03:30 and closes two real hours later, at 05:30.
+    const spring: BurstPlan = {
+      startDate: '2027-03-13',
+      totalDays: 7,
+      times: { 1: '14:00', 2: '20:00', 3: '02:30' },
+    };
+    expect(start(spring, '2027-03-14T05:29')).toBe('2027-03-13');
+    expect(start(spring, '2027-03-14T05:30')).toBe('2027-03-14');
+    // Autumn: 00:30 EDT plus two real hours is the second 01:30, in EST.
+    const autumn: BurstPlan = {
+      startDate: '2027-11-06',
+      totalDays: 7,
+      times: { 1: '12:00', 2: '18:00', 3: '00:30' },
+    };
+    expect(start(autumn, '2027-11-07T06:29:00Z')).toBe('2027-11-06');
+    expect(start(autumn, '2027-11-07T06:30:00Z')).toBe('2027-11-07');
+  });
+
+  test('times changed before the start apply in full once the day moves', () => {
+    const now = at('2026-10-04T13:30'); // two check-ins have opened
+    const changed: BurstPlan = {
+      ...daytime,
+      ...fixOpenedCheckIns(daytime, now, none),
+      times: { 1: '09:00', 2: '14:00', 3: '21:00' },
+    };
+    // The third moved to 21:00, so the day now ends at 23:00.
+    expect(start(changed, '2026-10-04T22:30')).toBe('2026-10-04');
+    const moved = startWhenAnswered(changed, at('2026-10-04T23:00'), none);
+    expect(
+      scheduleDay(moved, 1).map((c) => c.opensAt.toString().slice(4, 21)),
+    ).toEqual(['Oct 05 2026 09:00', 'Oct 05 2026 14:00', 'Oct 05 2026 21:00']);
+  });
+
+  test('when late answers are accepted, Home still shows day 1', () => {
+    // Nothing closes, so the day ends when its last check-in opens (20:00),
+    // the same rule currentDay uses.
+    const open = { ...provisionalProtocol, lateAnswersAccepted: true };
+    const now = at('2026-10-20T12:00');
+    const moved = startWhenAnswered(daytime, now, none, open);
+    expect(moved.startDate).toBe('2026-10-20');
+    expect(currentDay(moved, now, open)).toBe(1);
   });
 });

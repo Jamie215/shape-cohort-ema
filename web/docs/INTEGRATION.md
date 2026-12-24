@@ -212,11 +212,16 @@ daylight-saving changes in `tests/schedule.test.ts`. If your backend runs
 JavaScript or TypeScript you can reuse that file; otherwise it documents the
 expected behaviour:
 
+- The burst starts at the participant's **first completed check-in**. The
+  study day of that check-in is day 1, and check-ins skipped earlier that day
+  are missed. Until then, send day 1: if a day's last check-in closes with
+  nothing answered, day 1 moves to the next date. So nobody loses study days
+  before they begin. `startWhenAnswered` in `schedule.ts` does this.
 - A study day starts at its first check-in. Later check-ins whose time is
   earlier on the clock fall on the next calendar date.
 - A check-in closes 5 minutes before the next check-in of the same study
   day opens. The third check-in of a day is open for 2 hours. Late answers
-  are not accepted.
+  are not accepted: a check-in that closes without an answer is `missed`.
 - A check-in that has already opened keeps its closing time, even if the
   participant then changes the time of the next one.
 - The current day is the first day whose last check-in has not closed yet.
